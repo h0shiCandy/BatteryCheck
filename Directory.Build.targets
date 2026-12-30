@@ -1,0 +1,8 @@
+<Project>
+  <!-- Pin the bundled runtime only. The Windows SDK reference has its own version scheme. -->
+  <ItemGroup Condition="'$(BatteryCheckRuntimeVersion)' != ''">
+    <KnownFrameworkReference Update="Microsoft.NETCore.App;Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms"
+                             LatestRuntimeFrameworkVersion="$(BatteryCheckRuntimeVersion)" />
+    <KnownAppHostPack Update="Microsoft.NETCore.App" AppHostPackVersion="$(BatteryCheckRuntimeVersion)" />
+  </ItemGroup>
+</Project>

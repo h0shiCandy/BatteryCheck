@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="BatteryCheck.Core/BatteryCheck.Core.csproj" />
+  <Project Path="BatteryCheck.Desktop/BatteryCheck.Desktop.csproj" />
+  <Project Path="BatteryCheck.Probe/BatteryCheck.Probe.csproj" />
+  <Project Path="BatteryCheck.UiChecks/BatteryCheck.UiChecks.csproj" />
+</Solution>

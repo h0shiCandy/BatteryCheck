@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>ko-KR</Cultures>
+    <OutputName>BatteryCheck-$(ReleaseVersion)-win-x64</OutputName>
+    <DefineConstants>ReleaseVersion=$(ReleaseVersion);Payload=$(Payload)</DefineConstants>
+    <!-- This package is per-user only. ICE91 checks cross-user installation. -->
+    <SuppressIces>ICE91</SuppressIces>
+    <PdbType>none</PdbType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <Compile Include="$(PayloadManifest)" Condition="'$(PayloadManifest)' != ''" />
+  </ItemGroup>
+</Project>

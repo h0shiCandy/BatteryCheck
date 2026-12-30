@@ -1,0 +1,12 @@
+<Viewbox xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Stretch="Uniform">
+    <Canvas Width="256" Height="256" Background="#161D27">
+        <Canvas.Clip>
+            <RectangleGeometry Rect="4,4,248,248" RadiusX="42.631" RadiusY="42.631"/>
+        </Canvas.Clip>
+        <Canvas RenderTransform="1.2164256,0.6082129,-0.6082129,1.2164256,54.8347509,-109.639958">
+            <Path Fill="#20628A" Data="M 75 89.2 H 181 V 201 A 20 20 0 0 1 161 221 H 95 A 20 20 0 0 1 75 201 Z"/>
+            <Path Fill="White" Data="F0 M 95 44 H 102 V 38 A 10 10 0 0 1 112 28 H 144 A 10 10 0 0 1 154 38 V 44 H 161 A 27 27 0 0 1 188 71 V 201 A 27 27 0 0 1 161 228 H 95 A 27 27 0 0 1 68 201 V 71 A 27 27 0 0 1 95 44 Z M 95 58 H 161 A 13 13 0 0 1 174 71 V 201 A 13 13 0 0 1 161 214 H 95 A 13 13 0 0 1 82 201 V 71 A 13 13 0 0 1 95 58 Z"/>
+            <Path RenderTransform="1.08,0,0,1.08,-10.24,-10.88" Stroke="#71E1BA" StrokeThickness="12" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M 99.7,110.5 L 153.7,161.5 126.7,187 V 85 L 153.7,110.5 99.7,161.5"/>
+        </Canvas>
+    </Canvas>
+</Viewbox>

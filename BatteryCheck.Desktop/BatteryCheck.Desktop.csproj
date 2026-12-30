@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\BatteryCheck.ico</ApplicationIcon>
+    <AssemblyName>BatteryCheck</AssemblyName>
+    <RootNamespace>BatteryCheck.Desktop</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BatteryCheck.Core/BatteryCheck.Core.csproj" />
+    <InternalsVisibleTo Include="BatteryCheck.UiChecks" />
+  </ItemGroup>
+</Project>

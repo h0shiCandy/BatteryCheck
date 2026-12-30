@@ -1,0 +1,357 @@
+<UserControl x:Class="BatteryCheck.Desktop.AppearancePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:BatteryCheck.Desktop"
+             Foreground="{DynamicResource TextBrush}">
+    <UserControl.Resources>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="StrokeIcon" TargetType="Path">
+            <Setter Property="Stroke" Value="{DynamicResource IconBrush}"/>
+            <Setter Property="StrokeThickness" Value="1.7"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="PageChoice" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Choice" Background="Transparent" CornerRadius="7" BorderThickness="1" Margin="1">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Choice" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Choice" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Choice" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Mode" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Box" Background="{DynamicResource CardBrush}" CornerRadius="12"
+                                BorderThickness="1.5" BorderBrush="{DynamicResource LineBrush}" Padding="14,0">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Right" Width="18" Height="18" VerticalAlignment="Center">
+                                    <Ellipse x:Name="Dot" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1"/>
+                                    <Path x:Name="Check" Data="M 4.5,9 L 8,12.5 13.5,6.5" Visibility="Hidden"
+                                          Stroke="{DynamicResource OnAccentBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                                </Grid>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource AccentFillBrush}"/>
+                                <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Swatch" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Width="44" Height="44" Background="Transparent">
+                            <Ellipse x:Name="Ring" StrokeThickness="2"/>
+                            <Ellipse Fill="{TemplateBinding Background}" Margin="5"/>
+                            <Path x:Name="Check" Data="M 15,22 L 20,27 29,17" Visibility="Hidden" StrokeThickness="2.5"
+                                  Stroke="{DynamicResource OnAccentBrush}" StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource MutedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel Margin="2,0">
+        <DockPanel DockPanel.Dock="Top" Height="40" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+                <Button x:Name="PrevPage" Click="ChangePage" AutomationProperties.Name="{DynamicResource L.ApPrev}" ToolTip="{DynamicResource L.ApPrev}">
+                    <Path Style="{StaticResource StrokeIcon}" Data="M 6,1 L 1,6 6,11"/>
+                </Button>
+                <TextBlock x:Name="PageNumber" Text="1 / 4" VerticalAlignment="Center" TextAlignment="Center"
+                           Width="54" FontSize="13" Foreground="{DynamicResource MutedBrush}"/>
+                <Button x:Name="NextPage" Click="ChangePage" AutomationProperties.Name="{DynamicResource L.ApNext}" ToolTip="{DynamicResource L.ApNext}">
+                    <Path Style="{StaticResource StrokeIcon}" Data="M 1,1 L 6,6 1,11"/>
+                </Button>
+            </StackPanel>
+            <Border CornerRadius="10" Background="{DynamicResource CardBrush}" Padding="3">
+                <UniformGrid x:Name="Pages" Rows="1">
+                    <RadioButton Style="{StaticResource PageChoice}" GroupName="CustomPages" Content="{DynamicResource L.ApTheme}" Checked="PageSelected"/>
+                    <RadioButton Style="{StaticResource PageChoice}" GroupName="CustomPages" Content="{DynamicResource L.ApWidgetBg}" Checked="PageSelected"/>
+                    <RadioButton Style="{StaticResource PageChoice}" GroupName="CustomPages" Content="{DynamicResource L.ApStickers}" Checked="PageSelected"/>
+                    <RadioButton Style="{StaticResource PageChoice}" GroupName="CustomPages" Content="{DynamicResource L.ApOptionsBg}" Checked="PageSelected"/>
+                </UniformGrid>
+            </Border>
+        </DockPanel>
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      VerticalContentAlignment="Center" PanningMode="VerticalOnly">
+    <Grid Margin="0,4" VerticalAlignment="Center">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="47*"/>
+            <ColumnDefinition Width="30"/>
+            <ColumnDefinition Width="53*"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel x:Name="ThemePage">
+            <TextBlock Style="{StaticResource Heading}" Text="{DynamicResource L.ApMode}" Margin="0,0,0,14"/>
+            <UniformGrid Rows="1" Height="62">
+                <RadioButton x:Name="LightMode" Style="{StaticResource Mode}" Margin="0,0,6,0"
+                             Checked="ModeChanged" AutomationProperties.Name="{DynamicResource L.ApLightMode}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource StrokeIcon}" Data="{DynamicResource SunIcon}" Margin="0,0,10,0"/>
+                        <TextBlock Text="{DynamicResource L.ApLight}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="DarkMode" Style="{StaticResource Mode}" Margin="6,0,0,0"
+                             Checked="ModeChanged" AutomationProperties.Name="{DynamicResource L.ApDarkMode}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource StrokeIcon}" Data="{DynamicResource MoonIcon}" Margin="0,0,10,0"/>
+                        <TextBlock Text="{DynamicResource L.ApDark}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </RadioButton>
+            </UniformGrid>
+            <DockPanel Margin="1,18,1,15">
+                <CheckBox x:Name="ShowToggle" DockPanel.Dock="Right" Style="{DynamicResource Switch}"
+                          Checked="ToggleChanged" Unchecked="ToggleChanged" AutomationProperties.Name="{DynamicResource L.ApThemeButton}"/>
+                <TextBlock Text="{DynamicResource L.ApThemeButton}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel Margin="1,0,1,18">
+                <CheckBox x:Name="ShowDeviceTraits" DockPanel.Dock="Right" Style="{DynamicResource Switch}"
+                          Checked="DeviceTraitsChanged" Unchecked="DeviceTraitsChanged"
+                          AutomationProperties.Name="{DynamicResource L.ApBadges}"
+                          ToolTip="{DynamicResource L.ApBadgesHint}"/>
+                <TextBlock Text="{DynamicResource L.ApBadges}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Border Height="1" Background="{DynamicResource LineBrush}"/>
+            <DockPanel Margin="0,17,0,10">
+                <Button x:Name="ResetColor" DockPanel.Dock="Right" Click="ResetClicked" Width="102" Height="32"
+                        Foreground="{DynamicResource MutedBrush}" AutomationProperties.Name="{DynamicResource L.ApResetAccent}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource StrokeIcon}" Data="M 1,1 V 6 H 6 M 1.5,5 A 6.5,6.5 0 1 1 2,12" Margin="0,0,7,0"/>
+                        <TextBlock Text="{DynamicResource L.ApResetAccent}" FontSize="13" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <TextBlock Text="{DynamicResource L.ApAccent}" Style="{StaticResource Heading}"/>
+            </DockPanel>
+            <UniformGrid x:Name="ColorsGrid" Rows="2" Columns="6" Height="108" Margin="-5,0,-5,0"/>
+            <Button x:Name="PaletteButton" Height="48" Margin="0,17,0,0" Click="OpenPalette" Cursor="Hand"
+                    AutomationProperties.Name="{DynamicResource L.ApCustomAccent}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}"
+                                BorderThickness="1" CornerRadius="11" Padding="15,0">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+                <DockPanel>
+                    <Path DockPanel.Dock="Right" Data="M 1,1 L 6,6 1,11" Style="{StaticResource StrokeIcon}" Margin="12,0,0,0"/>
+                    <TextBlock x:Name="HexLabel" DockPanel.Dock="Right" VerticalAlignment="Center" FontFamily="Consolas"
+                               Foreground="{DynamicResource MutedBrush}"/>
+                    <Border Background="{DynamicResource AccentFillBrush}" Width="19" Height="19" CornerRadius="6"
+                            BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" Margin="0,0,10,0"/>
+                    <TextBlock Text="{DynamicResource L.ApCustomColor}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Button>
+        </StackPanel>
+
+        <local:ArtworkEditor x:Name="Editor" Visibility="Collapsed"/>
+        <Grid Grid.Column="2" MinHeight="412">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,10" Height="31">
+                <StackPanel x:Name="ExampleControls" Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button x:Name="RemoveExample" Click="ChangeExamples" Background="{DynamicResource CardBrush}"
+                            ToolTip="{DynamicResource L.ApRemoveHint}" AutomationProperties.Name="{DynamicResource L.ApRemoveExample}">
+                        <Path Style="{StaticResource StrokeIcon}" Data="M 0,6 H 12"/>
+                    </Button>
+                    <TextBlock x:Name="ExampleCount" FontSize="13" FontWeight="SemiBold" Width="48"
+                               VerticalAlignment="Center" TextAlignment="Center"/>
+                    <Button x:Name="AddExample" Click="ChangeExamples" Padding="10,0"
+                            Background="{DynamicResource AccentSoftBrush}" Foreground="{DynamicResource AccentBrush}"
+                            AutomationProperties.Name="{DynamicResource L.ApAddExample}" ToolTipService.ShowOnDisabled="True">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource StrokeIcon}" Stroke="{DynamicResource AccentBrush}" Data="M 0,6 H 12 M 6,0 V 12" Margin="0,0,6,0"/>
+                            <TextBlock Text="{DynamicResource L.ApAdd}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock x:Name="PreviewHeading" Style="{StaticResource Heading}" Text="{DynamicResource L.ApWidgetPreview}"/>
+            </DockPanel>
+            <Border Grid.Row="1" CornerRadius="16" Background="{DynamicResource AccentSoftBrush}">
+                <Grid>
+                    <Rectangle RadiusX="16" RadiusY="16" Opacity=".16">
+                        <Rectangle.Fill>
+                            <DrawingBrush TileMode="Tile" Viewport="0,0,17,17" ViewportUnits="Absolute" Viewbox="0,0,17,17" ViewboxUnits="Absolute">
+                                <DrawingBrush.Drawing>
+                                    <GeometryDrawing Brush="{DynamicResource MutedBrush}">
+                                        <GeometryDrawing.Geometry>
+                                            <EllipseGeometry Center="8.5,8.5" RadiusX="1" RadiusY="1"/>
+                                        </GeometryDrawing.Geometry>
+                                    </GeometryDrawing>
+                                </DrawingBrush.Drawing>
+                            </DrawingBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Viewbox x:Name="WidgetExample" StretchDirection="DownOnly" Margin="22,18,22,44" MaxHeight="350">
+                        <Border x:Name="ExampleFrame" Background="{DynamicResource BackgroundBrush}" CornerRadius="17" BorderThickness="1"
+                                BorderBrush="{DynamicResource LineBrush}" Width="342" MaxHeight="740">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#111A28" ShadowDepth="6" BlurRadius="20" Opacity="0.18"/>
+                            </Border.Effect>
+                            <Grid x:Name="WidgetSurface" Background="Transparent" ClipToBounds="True">
+                            <local:WidgetArtwork x:Name="ExampleArt"/>
+                            <StackPanel Margin="16,15,16,9">
+                                <DockPanel Height="20">
+                                    <Path DockPanel.Dock="Right" Style="{StaticResource StrokeIcon}" Data="M 2,2 L 14,14 M 14,2 L 2,14"/>
+                                    <Path DockPanel.Dock="Right" Style="{StaticResource StrokeIcon}" Margin="14,0"
+                                          Data="{DynamicResource GearIcon}" Width="18" Height="18" Stretch="Uniform"/>
+                                    <Path x:Name="PreviewRefresh" DockPanel.Dock="Right" Visibility="Collapsed"
+                                          Style="{StaticResource StrokeIcon}" Data="M 15,6 A 6.5,6.5 0 1 0 15,11 M 15,1 L 15,6 10,6"/>
+                                    <Path DockPanel.Dock="Right" Margin="0,0,13,0">
+                                        <Path.Style>
+                                            <Style TargetType="Path" BasedOn="{StaticResource StrokeIcon}">
+                                                <Setter Property="Data" Value="{DynamicResource MoonIcon}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=DarkMode}" Value="True">
+                                                        <Setter Property="Data" Value="{DynamicResource SunIcon}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=ShowToggle}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                    <Path Data="M 10,0 L 1,11 7,11 5,19 15,7 9,7 Z" Fill="{DynamicResource AccentBrush}"
+                                          VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                    <TextBlock Text="Battery Check" FontSize="16" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,14,0,5"/>
+                                <ItemsControl x:Name="ExampleDevices">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,9">
+                                                <TextBlock Text="{Binding Level, StringFormat={}{0}%}" Foreground="{DynamicResource AccentBrush}"
+                                                           FontSize="18" FontWeight="SemiBold" Width="56" TextAlignment="Right"
+                                                           DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                                                <Border Background="{DynamicResource CardBrush}" CornerRadius="10" Width="34" Height="34" Margin="0,0,11,0">
+                                                    <Path Data="{Binding Icon}" Style="{StaticResource StrokeIcon}"/>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <local:DeviceCaption ShowTraits="{Binding IsChecked, ElementName=ShowDeviceTraits}"/>
+                                                    <ProgressBar Value="{Binding Level, Mode=OneWay}" Margin="0,7,0,0" Height="5">
+                                                        <ProgressBar.Template>
+                                                            <ControlTemplate TargetType="ProgressBar">
+                                                                <Grid x:Name="PART_Track">
+                                                                    <Border CornerRadius="3" Background="{DynamicResource TrackBrush}"/>
+                                                                    <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="3" Background="{DynamicResource MeterBrush}"/>
+                                                                </Grid>
+                                                            </ControlTemplate>
+                                                        </ProgressBar.Template>
+                                                    </ProgressBar>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Viewbox>
+                    <Viewbox x:Name="OptionsExample" Visibility="Collapsed" Margin="22,22,22,44">
+                        <Border Width="422" Height="364" Background="{DynamicResource BackgroundBrush}"
+                                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10">
+                            <Grid x:Name="OptionsSurface" Background="Transparent">
+                                <local:ArtworkLayer x:Name="ExampleOptionsArt" CornerRadius="9"/>
+                                <StackPanel Margin="18,14">
+                                    <DockPanel>
+                                        <Path DockPanel.Dock="Right" Style="{StaticResource StrokeIcon}" Data="M 1,1 L 12,12 M 12,1 L 1,12"/>
+                                        <Path Data="{DynamicResource GearIcon}" Style="{StaticResource StrokeIcon}" Stroke="{DynamicResource AccentBrush}"/>
+                                        <TextBlock Margin="10,0" FontWeight="SemiBold" FontSize="16" Text="{DynamicResource L.Options}"/>
+                                    </DockPanel>
+                                    <Viewbox Margin="0,18,0,0" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                        <StackPanel Orientation="Horizontal" TextElement.FontSize="12">
+                                            <TextBlock Text="{DynamicResource L.WidgetTab}" Foreground="{DynamicResource AccentBrush}"/>
+                                            <TextBlock Text="{DynamicResource L.BluetoothTab}" Margin="14,0"/>
+                                            <TextBlock Text="{DynamicResource L.AppearanceTab}"/>
+                                            <TextBlock Text="{DynamicResource L.ScreenTab}" Margin="14,0"/>
+                                            <TextBlock Text="{DynamicResource L.OtherTab}"/>
+                                        </StackPanel>
+                                    </Viewbox>
+                                    <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,10"/>
+                                </StackPanel>
+                                <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="16" Padding="16,6" CornerRadius="6" Background="{DynamicResource AccentFillBrush}">
+                                    <TextBlock Text="{DynamicResource L.Save}" FontSize="12" Foreground="{DynamicResource OnAccentBrush}"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Viewbox>
+                    <TextBlock x:Name="PreviewHint" Text="{DynamicResource L.ApExamplesHint}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                               TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="10,0,10,20"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

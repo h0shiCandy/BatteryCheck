@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Battery Check" Manufacturer="h0shiCandy" Version="$(var.ReleaseVersion)"
+           Language="1042" Codepage="65001" Scope="perUser" InstallerVersion="500"
+           UpgradeCode="6EDC8C81-D60B-41E1-9E0D-D85FC627A16C">
+    <SummaryInformation Description="Battery Check" Manufacturer="h0shiCandy" Codepage="949" />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="더 최신 버전의 Battery Check가 설치되어 있습니다." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="mszip" />
+    <Property Id="OSBUILD">
+      <RegistrySearch Id="ReadOSBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR (VersionNT64 AND (OSBUILD &gt;= 19041 OR WindowsBuild &gt;= 19041))"
+            Message="Windows 10 버전 2004 이상 또는 Windows 11의 64비트 환경이 필요합니다." />
+    <Icon Id="AppIcon.ico" SourceFile="..\BatteryCheck.Desktop\Assets\BatteryCheck.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/h0shiCandy/BatteryCheck" />
+    <!-- The HKCU key paths do not identify the folder chosen in InstallDirDlg.
+         Recover that choice for repair, upgrade and removal as well. -->
+    <Property Id="INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="FindInstallFolder" Root="HKCU" Key="Software\BatteryCheck"
+                      Name="InstallFolder" Type="raw" />
+    </Property>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="Programs" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="BatteryCheck" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="MenuShortcut" Guid="6D98C024-C7E6-4B40-B102-2252100F41B1">
+        <Shortcut Id="BatteryCheckShortcut" Name="Battery Check" Target="[INSTALLFOLDER]BatteryCheck.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="InstalledVersion"
+                       Type="string" Value="[ProductVersion]" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="InstallFolder"
+                       Type="string" Value="[INSTALLFOLDER]" />
+        <RemoveFolder Id="CleanProgramsIfEmpty" Directory="Programs" On="uninstall" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="App" Title="Battery Check" Level="1">
+      <ComponentRef Id="MenuShortcut" />
+      <ComponentGroupRef Id="PayloadFiles" />
+    </Feature>
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg"
+               Order="99" Condition="NOT Installed AND NOT PATCH" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg"
+               Order="99" Condition="1" />
+    </UI>
+  </Package>
+</Wix>
