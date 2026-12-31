@@ -84,11 +84,11 @@ internal static partial class Loc
         t.Add("Checking", new("확인 중…", "Checking…", "確認中…", "检查中…"));
         t.Add("EmptyUnknown", new("배터리 잔량이 확인된 장치가 없습니다.\n아래에서 ‘배터리 미확인 장치 표시’를 켜면 숨겨진 장치를 볼 수 있습니다.", "No battery levels are available.\nTurn on “Show devices without battery data” to see hidden devices.", "バッテリー残量を取得できたデバイスはありません。\n下の「残量不明のデバイスを表示」をオンにすると、非表示のデバイスを確認できます。", "没有可获取电量的设备。\n打开下方的“显示电量未知的设备”即可查看隐藏的设备。"));
         t.Add("EmptyList", new("연결된 장치를 찾으면 이곳에 표시됩니다.", "Connected devices will appear here.", "接続されたデバイスがここに表示されます。", "检测到的已连接设备将显示在此处。"));
-        t.Add("ImageSaveFailed", new("‘{0}’을 저장하지 못했습니다. 원본 파일과 폴더 권한을 확인해 주세요.", "Could not save “{0}”. Check the original file and folder permissions.", "「{0}」を保存できません。元のファイルとフォルダーの権限を確認してください。", "无法保存“{0}”。请检查原始文件和文件夹权限。"));
+        t.Add("ImageSaveFailed", new("‘{0}’ 저장 실패. 원본, 폴더 권한과 이미지 저장 한도(256 MiB)를 확인하세요.", "Could not save “{0}”. Check the source, permissions and the 256 MiB image storage limit.", "「{0}」を保存できません。元のファイル、権限、画像の保存上限（256 MiB）を確認してください。", "无法保存“{0}”。请检查原文件、权限和 256 MiB 的图片存储上限。"));
         t.Add("ShowDevice", new("{0} 위젯에 표시", "Show {0} in the widget", "{0} をウィジェットに表示", "在小组件中显示 {0}"));
         t.Add("AliasFor", new("{0} 표시 이름", "Display name for {0}", "{0} の表示名", "{0} 的显示名称"));
         t.Add("NotDetected", new("이번 검색에서 발견되지 않음", "Not detected this time", "今回の検索では未検出", "本次未检测到"));
-        t.Add("SaveFailed", new("설정을 저장하지 못했습니다. 폴더 권한을 확인해 주세요.", "Could not save settings. Check folder permissions.", "設定を保存できません。フォルダーの権限を確認してください。", "无法保存设置。请检查文件夹权限。"));
+        t.Add("SaveFailed", new("설정 저장 실패. 파일 크기(최대 2 MiB)와 폴더 권한을 확인하세요.", "Could not save settings. Check the file size (2 MiB limit) and folder permissions.", "設定を保存できません。ファイルサイズ（上限 2 MiB）とフォルダーの権限を確認してください。", "无法保存设置。请检查文件大小（上限 2 MiB）和文件夹权限。"));
         t.Add("SwitchLight", new("라이트 모드로 전환", "Switch to light mode", "ライトモードに切り替え", "切换到浅色模式"));
         t.Add("SwitchDark", new("다크 모드로 전환", "Switch to dark mode", "ダークモードに切り替え", "切换到深色模式"));
         t.Add("NoBattery", new("선택한 장치의 배터리 잔량을 확인할 수 없습니다.", "No battery data for the selected devices.", "選択したデバイスのバッテリー残量を取得できません。", "无法获取所选设备的电量。"));
@@ -101,7 +101,9 @@ internal static partial class Loc
         t.Add("ResetDetails", new("저장한 설정과 편집 중인 내용이 사라집니다. Windows 자동 시작이 꺼지고 앱 언어는 한국어로 돌아갑니다. 초기화는 즉시 적용되며 되돌릴 수 없습니다.", "Saved settings and pending changes will be lost. Windows startup will be turned off and the language will return to Korean. This takes effect immediately and cannot be undone.", "保存した設定と編集中の変更が失われます。自動起動がオフになり、言語は韓国語に戻ります。すぐに反映され、元に戻せません。", "已保存的设置和未保存的更改都将丢失。自动启动将关闭，语言将恢复为韩语。此操作立即生效，无法撤销。"));
         t.Add("ResetPreserve", new("이미지 파일과 Windows의 장치 페어링은 유지됩니다.", "Image files and Windows device pairings are kept.", "画像ファイルと Windows のペアリング情報は保持されます。", "图片文件和 Windows 设备配对信息将保留。"));
         AddUpdates(t);
+        AddPrivacy(t);
         AddAppearance(t);
+        AddArtworkLimits(t);
         AddPanels(t);
         AddDevices(t);
         return t;

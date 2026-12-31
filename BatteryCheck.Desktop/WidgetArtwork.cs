@@ -9,11 +9,12 @@ public sealed class WidgetArtwork : Grid
 
     internal void Apply(WidgetSettings settings)
     {
-        int count = settings.Stickers.Count + 1;
+        int count = Math.Min(settings.Stickers.Count, WidgetSettings.MaxStickers) + 1;
         while (Children.Count < count) Children.Add(new ArtworkLayer { CornerRadius = 17 });
         if (Children.Count > count) Children.RemoveRange(count, Children.Count - count);
-        ((ArtworkLayer)Children[0]).Apply(settings.WidgetImage);
-        for (int i = 0; i < settings.Stickers.Count; i++)
-            ((ArtworkLayer)Children[i + 1]).Apply(settings.Stickers[i]);
+        var budget = new ArtworkBudget();
+        ((ArtworkLayer)Children[0]).Apply(settings.WidgetImage, budget);
+        for (int i = 0; i < count - 1; i++)
+            ((ArtworkLayer)Children[i + 1]).Apply(settings.Stickers[i], budget);
     }
 }

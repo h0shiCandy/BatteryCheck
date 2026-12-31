@@ -48,18 +48,21 @@ public partial class ArtworkEditor : UserControl
         int count = draft.Stickers.Count;
         Layers.Visibility = page == 2 && count > 0 ? Visibility.Visible : Visibility.Collapsed;
         LayerNumber.Text = $"{index + 1} / {count}";
+        AddLayer.IsEnabled = count < WidgetSettings.MaxStickers;
         Previous.IsEnabled = Backward.IsEnabled = index > 0;
         Next.IsEnabled = Forward.IsEnabled = index < count - 1;
         bool picked = !string.IsNullOrWhiteSpace(layer.Path);
         Filename.Text = picked ? Path.GetFileName(layer.Path) : Loc.T("ApDropImage");
         Filename.ToolTip = picked ? layer.Path : null;
-        ArtworkFiles.TryLoad(layer.Path, out var bitmap);
+        var budget = UsedPixels(layer, beforeSelectionOnly: true);
+        ArtworkFiles.TryLoad(layer.Path, out var bitmap, budget);
         Thumbnail.Source = bitmap;
         ImageSymbol.Visibility = bitmap == null ? Visibility.Visible : Visibility.Collapsed;
         PickImage.Content = picked ? Loc.T("ApReplace") : Loc.T("ApSelectImage");
         ClearImage.IsEnabled = picked;
         Controls.IsEnabled = Defaults.IsEnabled = bitmap != null;
-        if (picked && bitmap == null) Report(Loc.T("ApReadError"), true);
+        if (picked && bitmap == null) Report(Loc.T(budget.Exceeded ? "ApPixelLimit" : "ApReadError"), true);
+        else if (page == 2 && !AddLayer.IsEnabled) Report(Loc.F("ApStickerLimit", WidgetSettings.MaxStickers));
         else Report(page switch
         {
             2 when count > 0 => Loc.T("ApLayerHint"),
@@ -76,6 +79,24 @@ public partial class ArtworkEditor : UserControl
         ThumbnailOrientation.Matrix = layer.Orientation(0, 0);
         (layer.Fit == Stretch.Uniform ? Contain : layer.Fit == Stretch.Fill ? StretchImage : Cover).IsChecked = true;
         updating = false;
+    }
+
+    // For a thumbnail, follow the widget's draw order. A new selection must also
+    // leave enough room for all layers after it. The options page has one image.
+    private ArtworkBudget UsedPixels(Artwork? replacing, bool beforeSelectionOnly)
+    {
+        var budget = new ArtworkBudget();
+        if (page == 3 || draft == null) return budget;
+        foreach (var item in draft.Stickers.Take(WidgetSettings.MaxStickers).Prepend(draft.WidgetImage))
+        {
+            if (ReferenceEquals(item, replacing))
+            {
+                if (beforeSelectionOnly) break;
+                continue;
+            }
+            if (item.Path.Length > 0) ArtworkFiles.TryLoad(item.Path, out _, budget);
+        }
+        return budget;
     }
 
     private void Report(string text, bool error = false)
@@ -112,12 +133,20 @@ public partial class ArtworkEditor : UserControl
 
     internal bool SelectFile(string path, bool add = false)
     {
-        if (draft == null || !ArtworkFiles.TryLoad(path, out _))
+        if (draft == null) return false;
+        bool adding = page == 2 && (add || Selected == null);
+        if (adding && draft.Stickers.Count >= WidgetSettings.MaxStickers)
         {
-            Report(Loc.T("ApFileError"), true);
+            Report(Loc.F("ApStickerLimit", WidgetSettings.MaxStickers), true);
             return false;
         }
-        if (page == 2 && (add || Selected == null))
+        var budget = UsedPixels(adding ? null : Selected, beforeSelectionOnly: false);
+        if (budget.Exceeded || !ArtworkFiles.TryLoad(path, out _, budget))
+        {
+            Report(Loc.T(budget.Exceeded ? "ApPixelLimit" : "ApFileError"), true);
+            return false;
+        }
+        if (adding)
         {
             index = draft.Stickers.Count;
             draft.Stickers.Add(DefaultLayer());

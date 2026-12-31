@@ -14,7 +14,7 @@ public partial class SettingsWindow
     private ReleaseUpdater.Release? available;
     private CancellationTokenSource? checking;
     private CancellationTokenSource? download;
-    internal string? VerifiedInstaller { get; private set; }
+    internal ReleaseUpdater.DownloadedInstaller? VerifiedInstaller { get; private set; }
     internal event Action<Version>? ReleaseChecked;
 
     internal void OpenUpdates()
@@ -175,7 +175,7 @@ public partial class SettingsWindow
             DownloadLabel.Text = Loc.F("Downloading", release.Version, value);
         }
         Report(0);
-        string installer;
+        ReleaseUpdater.DownloadedInstaller installer;
         try
         {
             installer = await updater.DownloadAsync(release, request.Token, new Progress<int>(Report));

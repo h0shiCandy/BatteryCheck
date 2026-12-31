@@ -96,6 +96,7 @@ internal static partial class Program
         Console.WriteLine("Theme, VR, badge and migration checks passed.");
         DisplayChecks.Run();
         ArtworkChecks.Run(directory);
+        CheckLocalFiles(directory);
     }
 
     [STAThread]
@@ -547,8 +548,8 @@ internal static partial class Program
                 "valid interval boundaries and fallback for out-of-range settings");
         }
         File.WriteAllText(file, """{"Topmost":false}""");
-        Check(new WidgetSettings() is { ShowUpdateIndicator: true, UpdateIntervalMinutes: 60 } &&
-            WidgetSettings.Load(file) is { Topmost: false, ShowUpdateIndicator: true, UpdateIntervalMinutes: 60 },
+        Check(new WidgetSettings() is { ShowUpdateIndicator: true, UpdateIntervalMinutes: 60, EnableNarePolling: false } &&
+            WidgetSettings.Load(file) is { Topmost: false, ShowUpdateIndicator: true, UpdateIntervalMinutes: 60, EnableNarePolling: false },
             "hourly update indicator with new and legacy settings");
         SettingsWindow Edit(string language, Version version, Func<SettingsWindow, Task> action)
         {
@@ -630,6 +631,28 @@ internal static partial class Program
                 // ComboBox defers opening until its own Loaded event has run.
                 await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
                 Check(dialog.UpdateStatus.Text == Loc.F("UpdateAvailable", newer), "localized update recommendation");
+                Check(dialog.NarePolling.IsChecked == false, "Nare HTTP disabled by default");
+                dialog.WidgetTab.IsChecked = true;
+                dialog.UpdateLayout();
+                Check(dialog.NarePolling.IsVisible && dialog.NarePolling.IsEnabled, "independent Nare switch");
+                dialog.NarePolling.IsChecked = true;
+                dialog.DetectVr.IsChecked = false;
+                Check(!dialog.NarePolling.IsEnabled, "VR disabled blocks Nare polling");
+                dialog.DetectVr.IsChecked = true;
+                Snapshot(dialog, Path.Combine(directory, $"nare-{language}.png"));
+                dialog.OtherTab.IsChecked = true;
+                dialog.DeleteDataButton.BringIntoView();
+                Click(dialog.DeleteDataButton);
+                Check(dialog.ResetConfirmation.IsVisible && !dialog.SaveButton.IsEnabled &&
+                    dialog.ResetHeading.Text == Loc.T("DeleteConfirm") &&
+                    (string)dialog.ConfirmResetButton.Content == Loc.T("DeleteAndExit"), "localized data deletion warning");
+                Snapshot(dialog, Path.Combine(directory, $"delete-{language}.png"));
+                Click(dialog.CancelResetButton);
+                Check(!dialog.DeleteDataRequested && dialog.SaveButton.IsEnabled, "abort deletion");
+                Click(dialog.ResetAllButton);
+                Check(dialog.ResetHeading.Text == Loc.T("ResetConfirm"), "ordinary reset still preserves files");
+                Click(dialog.CancelResetButton);
+                dialog.LanguageChoices.BringIntoView();
                 var label = System.Windows.Automation.AutomationProperties.GetName(dialog.ShowUpdateIndicator);
                 Check(label == Loc.T("ShowUpdateIndicator") && labels.Add(label) &&
                     dialog.ShowUpdateIndicator.Content is TextBlock text && text.Text == label, "translated update indicator label");
@@ -647,7 +670,8 @@ internal static partial class Program
                 Click(Children<Button>(dialog).Single(b => b.IsCancel && b.IsVisible));
             });
             var unchanged = WidgetSettings.Load(file);
-            Check(unchanged.Language == language && Loc.Language == language && unchanged.UpdateIntervalMinutes == 60,
+            Check(unchanged.Language == language && Loc.Language == language && unchanged.UpdateIntervalMinutes == 60 &&
+                !unchanged.EnableNarePolling,
                 "cancel language and interval changes");
             Edit(language, current, dialog =>
             {
@@ -681,10 +705,12 @@ internal static partial class Program
                     "invalid minutes block saving");
             }
             custom.Text = "17";
+            dialog.NarePolling.IsChecked = true;
             Click(dialog.SaveButton);
             return Task.CompletedTask;
         });
-        Check(WidgetSettings.Load(file).UpdateIntervalMinutes == 17, "save valid custom interval after correction");
+        Check(WidgetSettings.Load(file) is { UpdateIntervalMinutes: 17, EnableNarePolling: true },
+            "save valid custom interval and Nare opt-in");
         Edit("ko", current, dialog =>
         {
             Check(Equals(dialog.UpdateInterval.SelectedValue, 0) && dialog.CustomIntervalMinutes.Text == "17",
@@ -704,7 +730,7 @@ internal static partial class Program
             Click(dialog.InstallUpdateButton);
             for (int i = 0; i < 200 && dialog.IsVisible; i++) await Task.Delay(20);
         });
-        Check(saved.DialogResult == true && File.Exists(saved.VerifiedInstaller) && writes == 1 &&
+        Check(saved.DialogResult == true && File.Exists(saved.VerifiedInstaller?.Path) && writes == 1 &&
             !WidgetSettings.Load(file).ShowUpdateIndicator, "verified update handoff keeps indicator off without redundant startup writes");
         var reset = Edit("ko", new Version(0, 0, 0), dialog =>
         {
@@ -714,13 +740,14 @@ internal static partial class Program
             return Task.CompletedTask;
         });
         Check(reset.ResetAllRequested && !startup && writes == 2 &&
-            WidgetSettings.Load(file) is { ShowUpdateIndicator: true, UpdateIntervalMinutes: 60 },
+            WidgetSettings.Load(file) is { ShowUpdateIndicator: true, UpdateIntervalMinutes: 60, EnableNarePolling: false },
             "reset disables startup and restores the hourly update indicator");
-        File.Delete(saved.VerifiedInstaller!);
+        File.Delete(saved.VerifiedInstaller!.Path);
         File.Delete(file);
         Directory.Delete(updates);
         Console.WriteLine("Other options, four languages, startup and indicator settings, release events and manual update passed.");
         CheckUpdateIndicator(directory);
+        CheckDeleteAndExit(directory);
     }
 
     private static void CheckLanguagesAndReset(MainWindow window, string directory, string file)

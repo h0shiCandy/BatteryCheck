@@ -91,7 +91,59 @@ internal static class ArtworkChecks
             Scale = double.NegativeInfinity, Rotation = double.NaN };
         invalid.Normalize();
         Check(invalid == new Artwork(), "non-finite input falls back to safe defaults");
+        CheckLimits(root, copy);
         Console.WriteLine("Image import, alpha, layout, flips, rotation, cancellation and persistence checks passed.");
+    }
+
+    private static void CheckLimits(string root, string copy)
+    {
+        var other = Path.Combine(root, "other.png");
+        File.Copy(copy, other);
+        var budget = new ArtworkBudget(2);
+        Check(ArtworkFiles.TryLoad(copy, out var first, budget) &&
+              ArtworkFiles.TryLoad(copy, out var reused, budget) && ReferenceEquals(first, reused) &&
+              !ArtworkFiles.TryLoad(other, out var blocked, budget) && blocked == null && budget.Exceeded,
+            "reuse one bitmap, reject another before decoding past the pixel limit");
+        Check(ArtworkFiles.TryLoad(other, out var cached) &&
+              !ArtworkFiles.TryLoad(other, out _, new ArtworkBudget(1)) && cached.PixelWidth == 2,
+            "a cached image also consumes the pixel budget");
+        Check(ArtworkFiles.DisplayPixels(5120, 2560) == 2560 * 1280 &&
+              ArtworkFiles.DisplayPixels(1, 4000) == 2560 &&
+              ArtworkFiles.DisplayPixels(2, 1) == 2, "estimate display pixels after scaling");
+        Check(ArtworkFiles.HasSpace(2, [ArtworkFiles.MaxAssetBytes - 2]) &&
+              !ArtworkFiles.HasSpace(2, [ArtworkFiles.MaxAssetBytes - 2, 1]) &&
+              !ArtworkFiles.HasSpace(48 * 1024 * 1024 + 1, []), "import quota and individual file size");
+
+        var path = Path.Combine(root, "limits.json");
+        var legacy = Enumerable.Range(0, WidgetSettings.MaxStickers + 1)
+            .Select(i => new Artwork { Path = copy, Rotation = i }).ToList();
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(new { Stickers = legacy }));
+        var settings = WidgetSettings.Load(path);
+        Check(settings.Stickers.Count == WidgetSettings.MaxStickers && settings.Save(path) &&
+              WidgetSettings.Load(path).InactiveStickers?.Single() == legacy.Last(),
+            "retain excess layers from older settings without rendering them");
+        var editor = new ArtworkEditor();
+        editor.Open(settings, 2);
+        Check(!editor.SelectFile(other, add: true) && settings.Stickers.Count == WidgetSettings.MaxStickers &&
+              editor.SelectFile(other) && settings.Stickers[0].Path == other, "allow replacement at the sticker cap");
+        var extra = new WidgetSettings { Stickers = legacy };
+        var artwork = new WidgetArtwork();
+        artwork.Apply(extra);
+        Check(artwork.Children.Count == WidgetSettings.MaxStickers + 1 && !extra.Save(path),
+            "bound live layers and reject too many new stickers");
+
+        const string original = """{"Topmost":false}""";
+        File.WriteAllText(path, original);
+        var large = new WidgetSettings { DisplayId = new string('x', WidgetSettings.MaxSettingsBytes) };
+        Check(!large.Save(path) && File.ReadAllText(path) == original &&
+              !Directory.EnumerateFiles(root, "settings.*.tmp").Any(),
+            "reject oversized saves without leaving a partial file");
+        File.WriteAllText(path, original.PadRight(WidgetSettings.MaxSettingsBytes));
+        Check(!WidgetSettings.Load(path).Topmost, "accept a settings file exactly at the limit");
+        File.AppendAllText(path, " ");
+        var defaults = WidgetSettings.Load(path);
+        Check(defaults.Topmost && !defaults.Save(path) && new FileInfo(path).Length == WidgetSettings.MaxSettingsBytes + 1,
+            "ignore and preserve an oversized settings file during automatic saving");
     }
 
     private static void CheckOrientation(string root)

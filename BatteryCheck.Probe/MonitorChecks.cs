@@ -1,4 +1,6 @@
 using BatteryCheck;
+using System.Net;
+using System.Text.Json;
 using Windows.System.Power;
 
 internal static class MonitorChecks
@@ -43,9 +45,47 @@ internal static class MonitorChecks
         slow.Set("vr", [tracker]);
         if (!events[^1].Ready || events[^1].Rows.Single() != tracker)
             throw new InvalidOperationException("Late device");
+        CheckNare();
         Console.WriteLine("Continuous monitoring, independent updates, disconnection and recovery passed.");
         CheckUsbGamepad();
         CheckGamepadBatteries();
+    }
+
+    private static void CheckNare()
+    {
+        foreach (bool enabled in new[] { false, true })
+        {
+            bool ready = false;
+            var feed = new MonitorFeed(true, (_, complete) => ready = complete);
+            if (enabled) feed.Expect("nare");
+            foreach (var source in new[] { "usb", "network", "pads", "bluetooth", "vr" }) feed.Set(source, []);
+            if (ready == enabled) throw new InvalidOperationException("Only wait for Nare when enabled");
+            if (enabled) feed.Set("nare", []);
+            if (!ready) throw new InvalidOperationException("VR startup readiness");
+        }
+
+        static string? Host(string face, string left, string right) =>
+            NareTracker.ConfiguredHost(JsonSerializer.SerializeToElement(new
+            {
+                LastOpenedFaceCamera = face, LastOpenedLeftCamera = left, LastOpenedRightCamera = right
+            }));
+        const string root = "http://nareface.local";
+        if (Host(root + "/face", root + "/left", root + "/right") != "nareface.local" ||
+            Host(root + "/face", "http://other.local/left", root + "/right") != null ||
+            Host("http://user@nareface.local/face", root + "/left", root + "/right") != null ||
+            Host(root + ":8080/face", root + "/left", root + "/right") != null ||
+            Host(root + "/video", root + "/left", root + "/right") != null)
+            throw new InvalidOperationException("Nare camera configuration validation");
+
+        bool Peer(string text) => NareTracker.IsLocalPeer(IPAddress.Parse(text),
+            [(IPAddress.Parse("192.168.10.5"), 25), (IPAddress.Parse("10.0.1.2"), 24)]);
+        if (!Peer("192.168.10.33") || !Peer("10.0.1.3") || Peer("192.168.10.5") || Peer("192.168.10.0") ||
+            Peer("192.168.10.127") || Peer("192.168.10.128") || Peer("10.0.2.8") || Peer("8.8.8.8") || Peer("::1"))
+            throw new InvalidOperationException("Nare local IPv4 subnet and host restrictions");
+        if (NareTracker.IsLocalPeer(IPAddress.Parse("192.168.10.127"),
+            [(IPAddress.Parse("192.168.10.22"), 24), (IPAddress.Parse("192.168.10.5"), 25)]))
+            throw new InvalidOperationException("Broadcast on an overlapping subnet");
+        Console.WriteLine("Nare opt-in readiness, camera configuration and local subnet checks passed.");
     }
 
     private static void CheckUsbGamepad()

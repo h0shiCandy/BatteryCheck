@@ -4,7 +4,8 @@ using System.Diagnostics;
 namespace BatteryCheck;
 
 // A session owns its watchers until shutdown, a VR settings change or a manual refresh.
-public sealed class BatteryMonitor(bool detectVr, Action<IReadOnlyList<Reading>, bool> changed)
+public sealed class BatteryMonitor(bool detectVr, Action<IReadOnlyList<Reading>, bool> changed,
+    bool enableNarePolling = false)
 {
     private readonly MonitorFeed feed = new(detectVr, changed);
     private readonly SemaphoreSlim usbChange = new(0, 1);
@@ -21,6 +22,7 @@ public sealed class BatteryMonitor(bool detectVr, Action<IReadOnlyList<Reading>,
     public async Task RunAsync(CancellationToken token)
     {
         feed.Expect("hid");
+        if (detectVr && enableNarePolling) feed.Expect("nare");
         // Start Bluetooth from the UI context for Windows GATT access prompts.
         var jobs = new List<Task>
         {
@@ -31,7 +33,8 @@ public sealed class BatteryMonitor(bool detectVr, Action<IReadOnlyList<Reading>,
             Task.Run(() => SuperviseAsync("usb", WatchUsbAsync, token)),
             Task.Run(() => SuperviseAsync("pads", WatchControllersAsync, token))
         };
-        if (detectVr) jobs.Add(Task.Run(() => SuperviseAsync("nare", WatchNareAsync, token)));
+        if (detectVr && enableNarePolling)
+            jobs.Add(Task.Run(() => SuperviseAsync("nare", WatchNareAsync, token)));
 
         // A slow driver must not keep a manual refresh pending indefinitely.
         using var deadline = new Timer(_ =>
@@ -198,7 +201,7 @@ internal sealed class MonitorFeed(bool detectVr, Action<IReadOnlyList<Reading>, 
     private readonly Lock gate = new();
     private readonly Dictionary<string, Reading[]> sources = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> pending = detectVr
-        ? ["bluetooth", "usb", "vr", "nare", "network", "pads"]
+        ? ["bluetooth", "usb", "vr", "network", "pads"]
         : ["bluetooth", "usb", "network", "pads"];
     private bool ready;
     private Reading[] last = [];

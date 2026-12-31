@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     internal IReadOnlyList<Reading> Readings => readings;
     private bool closed;
     private bool stopping;
+    private bool deleteDataOnExit;
 
     public MainWindow() : this(null, new ReleaseUpdater()) { }
 
@@ -98,6 +99,10 @@ public partial class MainWindow : Window
         placement.Dispose();
         source?.RemoveHook(WindowMessage);
         lifetime?.Cancel();
+        // The session and callbacks can no longer save a device snapshot after deletion.
+        if (deleteDataOnExit && !AppDataFiles.DeleteUserData(settingsFile))
+            MessageBox.Show(this, Loc.T("DeleteIncomplete"), Loc.T("LocalData"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         if (!running.IsCompleted)
         {
             e.Cancel = true;
@@ -162,11 +167,19 @@ public partial class MainWindow : Window
         dialog.ArtworkChanged += () => Wallpaper.Apply(copy);
         dialog.SetRefreshing(IsRefreshing);
         bool wasVrEnabled = settings.DetectVr;
+        bool wasPollingNare = settings.EnableNarePolling;
+        bool privacySaveFailed = false;
         int previousInterval = settings.UpdateIntervalMinutes;
         try
         {
             if (dialog.ShowDialog() == true)
             {
+                if (dialog.DeleteDataRequested)
+                {
+                    deleteDataOnExit = true;
+                    Close();
+                    return;
+                }
                 settings = dialog.ResetAllRequested ? new WidgetSettings() : copy;
                 if (dialog.ResetAllRequested) settings.Remember(readings);
                 if (settings.Language != Loc.Language)
@@ -177,10 +190,17 @@ public partial class MainWindow : Window
                 settings.ValidateDisplay(WidgetPlacement.Screens());
                 placement.Apply(settings, dialog.ResetPosition || dialog.ResetAllRequested);
                 if (!dialog.ResetAllRequested) placement.Capture(settings);
-                if (!settings.DetectVr)
-                    readings = readings.Where(d => !d.Traits.HasFlag(DeviceTraits.Vr)).ToArray();
+                readings = readings.Where(d => settings.AllowsDevice(d.Id, d.Traits)).ToArray();
                 RenderRows();
-                if (Persist() && dialog.VerifiedInstaller is { } installer && OpenInstaller(installer))
+                bool saved = Persist();
+                if (!saved && (wasVrEnabled && wasPollingNare) != (settings.DetectVr && settings.EnableNarePolling))
+                {
+                    // Never start HTTP polling on an unsaved opt-in. An opt-out still
+                    // stops the current session even when the disk is not writable.
+                    settings.EnableNarePolling = false;
+                    privacySaveFailed = true;
+                }
+                if (saved && dialog.VerifiedInstaller is { } installer && OpenInstaller(installer))
                 {
                     Close();
                     return;
@@ -192,28 +212,46 @@ public partial class MainWindow : Window
             dialog.RefreshRequested -= RestartMonitoring;
             dialog.ReleaseChecked -= ReleaseChecked;
             options = null;
-            Theme.Apply(settings);
-            ApplyOptions();
-            SetUpdateNotifications(settings.ShowUpdateIndicator, previousInterval != settings.UpdateIntervalMinutes);
-            if (dialog.DialogResult != true) placement.Apply(settings);
+            if (!closed)
+            {
+                Theme.Apply(settings);
+                ApplyOptions();
+                SetUpdateNotifications(settings.ShowUpdateIndicator, previousInterval != settings.UpdateIntervalMinutes);
+                if (dialog.DialogResult != true) placement.Apply(settings);
+            }
         }
-        if (wasVrEnabled != settings.DetectVr) RestartMonitoring();
+        if (lifetime != null && (wasVrEnabled != settings.DetectVr ||
+            (settings.DetectVr && wasPollingNare != settings.EnableNarePolling)))
+            RestartMonitoring();
+        if (privacySaveFailed)
+            MessageBox.Show(this, Loc.T("NareSaveFailed"), Loc.T("NarePolling"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    private bool OpenInstaller(string installer)
+    private bool OpenInstaller(ReleaseUpdater.DownloadedInstaller installer)
     {
         try
         {
-            // Open the verified .msi using the normal Windows shell and security prompts.
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installer)
+            installer.OpenVerified(static path =>
             {
-                UseShellExecute = true, Verb = "open", ErrorDialog = false
+                // Keep the normal Windows shell and security prompts.
+                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path)
+                {
+                    UseShellExecute = true, Verb = "open", ErrorDialog = false
+                });
             });
             return true;
         }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException or System.IO.IOException)
+        catch (Exception e) when (e is System.IO.InvalidDataException or System.IO.IOException or
+                                    UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
         {
-            MessageBox.Show(this, Loc.F("LaunchFailed", installer), Loc.T("Updates"),
+            MessageBox.Show(this, Loc.T("VerificationFailed"), Loc.T("Updates"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show(this, Loc.F("LaunchFailed", installer.Path), Loc.T("Updates"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
@@ -221,6 +259,7 @@ public partial class MainWindow : Window
 
     private bool Persist()
     {
+        if (deleteDataOnExit) return false;
         if (settings.Save(settingsFile)) return true;
         ShowNotice(Loc.T("SaveFailed"));
         return false;
@@ -274,7 +313,7 @@ public partial class MainWindow : Window
                 options?.UpdateReadings(readings);
                 if (changed) Persist();
             });
-        });
+        }, settings.EnableNarePolling);
         running = monitor.RunAsync(scope.Token);
     }
 
@@ -304,7 +343,7 @@ public partial class MainWindow : Window
         }
         Notice.Visibility = Visibility.Collapsed;
         if (!Batteries.HasItems)
-            ShowNotice(settings.Devices.Any(d => d.Visible && (settings.DetectVr || !d.Traits.HasFlag(DeviceTraits.Vr)))
+            ShowNotice(settings.Devices.Any(d => d.Visible && settings.AllowsDevice(d.Id, d.Traits))
                 ? Loc.T("NoBattery") : Loc.T("ChooseDevices"));
     }
 

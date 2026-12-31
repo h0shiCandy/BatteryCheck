@@ -23,7 +23,7 @@ internal static class UpdateChecks
         internal string Redirect { get; init; } = Cdn;
         internal byte[] Installer { get; init; } = Sample;
         internal string? Checksum { get; init; }
-        internal bool OmitDigest { get; init; }
+        internal string? MissingDigestFor { get; init; }
         internal int Requests { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
@@ -38,7 +38,7 @@ internal static class UpdateChecks
             object Asset(string suffix, byte[] contents) => new
             {
                 name = name + suffix, browser_download_url = url + suffix, size = contents.Length,
-                state = "uploaded", digest = OmitDigest ? null : "sha256:" + Hash(contents)
+                state = "uploaded", digest = suffix == MissingDigestFor ? null : "sha256:" + Hash(contents)
             };
             var response = new HttpResponseMessage(HttpStatusCode.OK);
             var target = request.RequestUri!.AbsoluteUri;
@@ -117,8 +117,13 @@ internal static class UpdateChecks
             json => json.Replace($"v{next}", $"v{next}.0"),
             json => json.Replace("https://github.com/", "https://example.org/"),
             json => json.Replace(".sha256", ".missing"),
+            json => json.Replace("\"digest\"", "\"missing\""),
+            json => json.Replace("sha256:", "sha1:"),
+            json => json.Replace("sha256:", "sha256:x"),
             json => json.Replace("131072", "500000000")
         }) await Reject<InvalidDataException>(new(next) { Edit = edit });
+        foreach (var suffix in new[] { "", ".sha256" })
+            await Reject<InvalidDataException>(new(next) { MissingDigestFor = suffix });
 
         await Reject<OperationCanceledException>(new(next), token: new CancellationToken(true));
         using var cancel = new CancellationTokenSource();
@@ -128,6 +133,14 @@ internal static class UpdateChecks
         await Reject<HttpRequestException>(new(next) { Redirect = "https://example.org/example" }, download: true);
         await Reject<HttpRequestException>(new(next) { Redirect = Cdn.Replace("https:", "http:") }, download: true);
         await Reject<InvalidDataException>(new(next) { Checksum = "bad checksum" }, download: true);
+        string sampleHash = Convert.ToHexStringLower(SHA256.HashData(Sample));
+        string line = $"{sampleHash}  BatteryCheck-{next}-win-x64.msi\r\n";
+        string checksumHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(line)));
+        var wrongChecksum = new FakeGitHub(next) { Edit = json => json.Replace(checksumHash, new string('0', 64)) };
+        await Reject<InvalidDataException>(wrongChecksum, download: true);
+        Check(wrongChecksum.Requests == 2, "changed checksum file stops before installer fetch");
+        await Reject<InvalidDataException>(new(next) { Checksum = line.Replace(".msi", ".exe") }, download: true);
+        await Reject<InvalidDataException>(new(next) { Checksum = line + "\n" }, download: true);
         var wrongDigest = new FakeGitHub(next) { Checksum = $"{new string('0', 64)}  BatteryCheck-{next}-win-x64.msi\n" };
         await Reject<InvalidDataException>(wrongDigest, download: true);
         Check(wrongDigest.Requests == 2, "GitHub digest mismatch stops before installer fetch");
@@ -136,20 +149,49 @@ internal static class UpdateChecks
         corrupt[^1]++;
         await Reject<InvalidDataException>(new(next) { Installer = corrupt }, download: true);
 
-        foreach (bool omitDigest in new[] { true, false })
+        foreach (var checksum in new[] { line, line.Replace("\r\n", "\n") })
         {
-            using var client = new HttpClient(new FakeGitHub(next) { OmitDigest = omitDigest });
+            using var client = new HttpClient(new FakeGitHub(next) { Checksum = checksum });
             var updater = new ReleaseUpdater(client, root);
             var release = await updater.CheckAsync(default);
             var progress = new ProgressLog();
-            var path = await updater.DownloadAsync(release, default, progress);
+            var installer = await updater.DownloadAsync(release, default, progress);
+            string path = installer.Path;
             Check(release.Version > current && path == Path.Combine(root, $"BatteryCheck-{next}-win-x64.msi") &&
                 File.ReadAllBytes(path).SequenceEqual(Sample), "versioned verified installer");
+            Check(File.ReadAllText(path + ":Zone.Identifier").Contains("ZoneId=3"), "Internet zone retained");
             Check(progress.Values is [> 0 and < 100, .., 100] && progress.Values.SequenceEqual(progress.Values.Order()),
                 "monotonic download progress");
+
+            bool launched = false;
+            installer.OpenVerified(file =>
+            {
+                Check(file == path && File.ReadAllBytes(file).SequenceEqual(Sample), "readable at shell handoff");
+                Expect<IOException>(() =>
+                {
+                    using var writer = File.Open(file, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                }, "write blocked during shell handoff");
+                Expect<IOException>(() => File.Delete(file), "delete blocked during shell handoff");
+                launched = true;
+            });
+            Check(launched, "verified file passed to simulated launcher");
+
+            void MustNotLaunch(string _) => throw new InvalidOperationException("Changed installer was launched.");
+            File.WriteAllBytes(path, corrupt);
+            Expect<InvalidDataException>(() => installer.OpenVerified(MustNotLaunch), "same-size change");
+            File.WriteAllBytes(path, [0]);
+            Expect<InvalidDataException>(() => installer.OpenVerified(MustNotLaunch), "truncated file");
             File.Delete(path);
+            Expect<FileNotFoundException>(() => installer.OpenVerified(MustNotLaunch), "missing file");
         }
         Directory.Delete(root);
-        Console.WriteLine("Release version, download origin, checksum, cancellation and staging checks passed.");
+        Console.WriteLine("Release version, download origin, checksum, cancellation, staging and launch checks passed.");
+    }
+
+    private static void Expect<T>(Action action, string message) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new InvalidOperationException($"Expected {typeof(T).Name} for {message}.");
     }
 }

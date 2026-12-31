@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -12,26 +14,33 @@ public static class NareTracker
     // Only trust a known three-camera configuration. Never request the stream paths.
     private static string? SavedHost(Environment.SpecialFolder location)
     {
-        var root = Environment.GetFolderPath(location);
+        var root = Environment.GetFolderPath(location, Environment.SpecialFolderOption.DoNotVerify);
         if (string.IsNullOrEmpty(root)) return null;
         var path = Path.Combine(root, "ProjectBabble", "ApplicationData", "LocalSettings.json");
         try
         {
-            if (File.Exists(path) && new FileInfo(path).Length < 512_000)
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
-                string? Camera(string name, string suffix) =>
-                    doc.RootElement.TryGetProperty("LastOpened" + name + "Camera", out var prop) &&
-                    Uri.TryCreate(prop.GetString(), UriKind.Absolute, out var url) &&
-                    url.Scheme == "http" && url.UserInfo.Length == 0 &&
-                    url.Port == 80 && url.AbsolutePath == suffix ? url.Host : null;
-                string? host = Camera("Face", "/face");
-                if (host != null && IsLocalHost(host) && host == Camera("Right", "/right") && host == Camera("Left", "/left"))
-                    return host;
-            }
+            if (!LocalFile.IsRegular(path)) return null;
+            using var file = File.OpenRead(path);
+            if (file.Length is <= 0 or >= 512_000) return null;
+            using var doc = JsonDocument.Parse(file, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            return ConfiguredHost(doc.RootElement);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or JsonException) { }
         return null;
+    }
+
+    internal static string? ConfiguredHost(JsonElement settings)
+    {
+        if (settings.ValueKind != JsonValueKind.Object) return null;
+        string? Camera(string name, string suffix) =>
+            settings.TryGetProperty("LastOpened" + name + "Camera", out var prop) &&
+            prop.ValueKind == JsonValueKind.String &&
+            Uri.TryCreate(prop.GetString(), UriKind.Absolute, out var url) &&
+            url.Scheme == "http" && url.UserInfo.Length == 0 &&
+            url.Port == 80 && url.AbsolutePath == suffix ? url.Host : null;
+        string? host = Camera("Face", "/face");
+        return host != null && IsLocalHost(host) && host == Camera("Right", "/right") && host == Camera("Left", "/left")
+            ? host : null;
     }
 
     public static bool IsLocalHost(string host) =>
@@ -41,6 +50,26 @@ public static class NareTracker
     private static bool IsPrivate(IPAddress ip) =>
         ip.GetAddressBytes() is [10, _, _, < 255] or [172, >= 16 and <= 31, _, < 255] or
             [192, 168, _, < 255] or [169, 254, _, < 255];
+
+    // A private IP can still be routed to an unrelated network. Restrict HTTP to
+    // other hosts on a directly connected IPv4 subnet, excluding broadcast addresses.
+    internal static bool IsLocalPeer(IPAddress target, (IPAddress Address, int Prefix)[] interfaces)
+    {
+        if (!IsPrivate(target) || interfaces.Any(i => i.Address.Equals(target))) return false;
+        uint address = BinaryPrimitives.ReadUInt32BigEndian(target.GetAddressBytes());
+        bool onLink = false;
+        foreach (var (local, prefix) in interfaces)
+        {
+            if (prefix is < 1 or > 30 || local.AddressFamily != AddressFamily.InterNetwork) continue;
+            uint hostMask = uint.MaxValue >> prefix;
+            uint network = BinaryPrimitives.ReadUInt32BigEndian(local.GetAddressBytes()) & ~hostMask;
+            if (network != (address & ~hostMask)) continue;
+            uint host = address & hostMask;
+            if (host == 0 || host == hostMask) return false;
+            onLink = true;
+        }
+        return onLink;
+    }
 
     private static Reading Result(string status, int? percentage = null) =>
         new("나래 페이셜", "Wi-Fi", percentage, status)
@@ -68,7 +97,13 @@ public static class NareTracker
         try
         {
             var addresses = await Dns.GetHostAddressesAsync(host, AddressFamily.InterNetwork, token).WaitAsync(token);
-            var ip = addresses.FirstOrDefault(IsPrivate);
+            var interfaces = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(i => i.OperationalStatus == OperationalStatus.Up &&
+                    i.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
+                .SelectMany(i => i.GetIPProperties().UnicastAddresses)
+                .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
+                .Select(a => (a.Address, a.PrefixLength)).ToArray();
+            var ip = addresses.FirstOrDefault(address => IsLocalPeer(address, interfaces));
             if (ip is null) return null;
 
             // Pin the connection to the resolved LAN address. No proxy, redirects,
@@ -86,7 +121,8 @@ public static class NareTracker
             var level = ParseBattery(page);
             return level.HasValue ? Result("연결됨", level) : Result("연결됨 · 잔량 미확인");
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or SocketException or RegexMatchTimeoutException)
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or SocketException or
+            NetworkInformationException or RegexMatchTimeoutException or InvalidOperationException or IOException)
         {
             return replied ? Result("연결됨 · 잔량 미확인") : null;
         }

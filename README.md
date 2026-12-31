@@ -45,6 +45,7 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 - **수동 새로고침 버튼 표시**는 기본적으로 꺼져 있습니다. 켜면 설정에 **지금 새로고침**이 나타나고 저장하면 위젯 상단에도 원형 화살표가 표시됩니다. 이때 위젯을 선택하고 F5를 눌러도 됩니다. 수동 새로고침은 모든 장치의 상태를 다시 확인합니다. 버튼을 숨겨도 상시 모니터링은 계속됩니다.
 - **배터리 미확인 장치 표시**는 기본적으로 꺼져 있습니다. 켜면 위젯 설정의 목록에서 이번에 잔량을 읽지 못했거나 연결이 끊긴 장치도 확인하고 편집할 수 있습니다. 저장하면 다음에도 같은 설정으로 열립니다. VR 주변기기 감지가 꺼져 있으면 VR 장치는 계속 숨깁니다.
 - **VR 주변기기 감지**를 끄고 저장하면 SteamVR, Watchman 수신기와 나래 페이셜 조회를 중단합니다. VR로 식별된 장치는 목록에서 숨기며, 다시 켜면 이전 별칭과 표시 설정을 복원합니다. 이미 앱에서 연결한 Bluetooth 장치는 연결을 해제할 수 있도록 블루투스 정보에 남습니다.
+- **위젯 설정 → 나래 페이셜 배터리 조회**는 기본적으로 꺼져 있습니다. 이 옵션이 없던 이전 버전에서 업데이트한 경우에도 직접 켜야 합니다. 신뢰할 수 있는 네트워크에서 **VR 주변기기 감지**와 함께 켜고 저장하세요. 나래 조회만 끄면 SteamVR은 계속 감지합니다.
 - **블루투스 정보**는 이 메뉴가 열려 있는 동안 4초마다 기본 어댑터와 페어링된 장치의 상태를 확인합니다. Windows가 알려 주는 전원 상태, Classic과 LE 지원 여부, 지원 역할과 [버전 정보](https://support.microsoft.com/en-us/windows/hardware/bluetooth/what-bluetooth-version-is-on-a-windows-device)를 표시합니다. 어댑터가 빠져 있어도 Windows에 저장된 페어링 기록이 보일 수 있습니다.
 - **앱 연결**은 지원되는 Bluetooth LE 기기에 [GATT 연결 유지](https://learn.microsoft.com/ko-kr/windows/apps/develop/devices-sensors/gatt-client)를 요청합니다. 연결 요청과 해제는 즉시 적용되며 옵션을 닫아도 연결 요청은 유지됩니다. 앱 연결을 해제하거나 프로그램을 종료하면 이 앱의 요청을 해제합니다. Windows나 다른 앱의 연결은 유지될 수 있습니다. Classic 장치와 시스템 전체 연결은 **Windows 설정** 버튼으로 관리합니다.
 - **커스터마이징**에서 라이트 또는 다크 모드를 고르고 위젯의 해·달 버튼을 표시하거나 숨깁니다. 강조색은 12가지 기본색이나 **색상 직접 선택**의 색상판과 6자리 HEX 코드로 정합니다. 미리 보기를 확인한 뒤 저장하세요. 취소하면 원래 테마가 복원됩니다. 위젯의 해·달 버튼으로 바꾼 모드는 바로 저장됩니다.
@@ -65,7 +66,7 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 | Bluetooth | Windows 연결 변경과 지원되는 BLE 배터리 알림을 받습니다. 알림이 없는 장치는 기본 30초 간격으로 보완 조회합니다. |
 | 표준 HID 배터리 | 장치를 연결할 때 Windows 장치 그룹과 배터리 항목을 확인합니다. 지원 장치는 20초 간격으로 잔량과 충전 여부 중 확인되지 않은 항목만 조회합니다. |
 | SteamVR | 서버 실행 여부를 확인하고 실행 중에는 [OpenVR 이벤트](https://github.com/ValveSoftware/openvr/blob/v2.12.14/headers/openvr.h)를 0.5초마다 확인합니다. 드라이버가 이벤트를 보내지 않는 경우에 대비해 10초마다 속성을 다시 읽습니다. |
-| 나래 페이셜 | Baballonia에 등록된 장치의 잔량을 10초 간격으로 확인하고 응답이 없으면 최대 60초까지 간격을 늘립니다. |
+| 나래 페이셜 | 별도 조회를 켰을 때만 Baballonia에 등록된 장치의 잔량을 10초 간격으로 확인하고 응답이 없으면 최대 60초까지 간격을 늘립니다. |
 | 기타 네트워크 및 게임패드 | 네트워크 장치에는 Windows 장치 감시를 사용합니다. 게임패드는 4초마다 Windows.Gaming.Input 배터리 보고값과 XInput 상태를 확인합니다. |
 
 ## 화면 옵션
@@ -91,6 +92,8 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 
 로컬 드라이브의 PNG, JPG, BMP, GIF, TIFF를 지원합니다. 여러 프레임은 첫 장만 사용하며, 파일당 최대 48 MiB, 가로·세로 각각 16,384픽셀, 총 5천만 화소까지 읽습니다. 저장하면 `%LOCALAPPDATA%\BatteryCheck\assets`에 복사하므로 원본을 옮겨도 유지됩니다. 이미지 제거는 설정에서만 해제하며 기존 파일을 삭제하지 않습니다.
 
+위젯 장식은 최대 32개이며 위젯 배경과 장식을 합쳐 화면 표시 크기 기준 2,500만 화소까지 사용합니다. 같은 비트맵은 한 번만 계산합니다. 이전 설정의 32개 초과분은 `InactiveStickers`에 보관하고 그리지 않습니다. 앱의 `assets` 폴더가 새 이미지까지 합쳐 256 MiB를 넘으면 복사를 중단합니다. 필요하면 폴더에서 사용하지 않는 사본을 정리하세요. 네트워크 드라이브와 심볼릭 링크·정션을 경유하는 경로는 사용할 수 없습니다.
+
 ## 기타 옵션
 
 - **앱 언어**에서 현재 언어를 누르면 목록이 펼쳐집니다. 한국어, 중국어 간체(简体中文), 일본어(日本語), 영어(English) 중 하나를 선택하고 **저장**을 누르세요. 재시작 없이 적용되며 장치에 지정한 별칭은 유지됩니다.
@@ -100,12 +103,14 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 - **자동 확인 주기**의 기본값은 1시간입니다. 5분, 15분, 30분, 1시간, 3시간, 6시간, 12시간, 24시간 중에서 선택하거나 **직접 입력**으로 5~1440분 사이의 정수를 지정하세요. **저장**하면 앱을 다시 시작하지 않아도 새 주기가 적용됩니다.
 - 새 버전이 있을 때 **저장 후 업데이트**를 누르면 Windows x64 MSI와 체크섬을 내려받습니다. 다운로드 중에는 취소할 수 있습니다. 크기와 SHA-256 검증에 성공하면 편집 중인 옵션을 저장하고 설치 마법사를 엽니다. 설치 파일이 열리면 위젯이 종료됩니다. v1.1.2 이상으로 업데이트한 뒤 **마침**을 누르면 위젯이 다시 열립니다. 설치를 취소했거나 설치에 실패했다면 기존 위젯을 직접 실행하세요. v1.0.0에서는 처음 한 번은 새 MSI를 직접 실행해야 합니다.
 - **모든 옵션 초기화**는 테마와 관계없이 빨간색으로 표시됩니다. 확인창에서 **초기화**를 누르면 저장하지 않은 변경 내용과 이전 설정을 지우고 즉시 기본 설정으로 돌아갑니다. Windows 자동 시작이 꺼지고 장치의 표시 여부, 별칭과 순서, 화면과 위치, 크기, 테마와 이미지 설정, 감지 옵션이 초기화됩니다. 언어는 한국어로 돌아갑니다. 원본과 앱에 복사한 이미지 파일, Windows 페어링은 유지됩니다.
+- **로컬 데이터 → 앱 데이터 삭제**에서 **삭제 후 종료**를 누르면 설정과 장치 기록, `assets` 바로 아래의 지원 이미지 전체, `Updates`에 받은 Battery Check MSI 및 앱 임시 파일을 삭제하고 종료합니다. 이 계정의 앱 자동 시작 등록을 확인할 수 있으면 함께 해제합니다. 설치된 앱, 폴더 밖의 원본, Windows 장치 페어링, 다른 형식의 파일과 하위 폴더는 유지합니다. 잠겨 있거나 접근할 수 없는 파일은 남을 수 있으며, 이때 경고를 표시합니다. 다음 실행부터 새 설정을 만듭니다.
 
 ## 지원 장치와 제한
 
 - **Logitech A20 X 및 VXE R1**은 확인된 USB 무선 수신기에서 직접 읽습니다. 전용 요청은 모델과 인터페이스, HID 용도와 보고서 길이가 일치할 때만 사용합니다. [A20 X](https://github.com/Sapd/HeadsetControl/pull/641)와 [VXE 규격](https://github.com/NasirA1991/atk-control/blob/main/docs/PROTOCOL.md)을 참고했습니다.
-- **나래 페이셜**은 Baballonia에 등록된 얼굴과 양쪽 눈 카메라가 같은 로컬 장치를 가리킬 때만 해당 주소를 자동으로 사용합니다. 주소 변경은 Baballonia에서 합니다. 이전에 위젯에 입력한 주소는 무시합니다. 나래 페이셜 웹 화면의 실제 잔량 값인 `window.__SOC`를 HTTP로 읽습니다. 웹 화면의 자바스크립트를 실행하거나 카메라 영상에 접근하지 않습니다. 기기가 켜져 있고 같은 네트워크에서 접근 가능해야 합니다.
+- **나래 페이셜**은 조회를 켜고 Baballonia의 세 카메라가 같은 로컬 장치를 가리킬 때만 사용합니다. 주소 변경은 Baballonia에서 합니다. 연결된 어댑터와 같은 IPv4 서브넷의 사설·링크 로컬 주소만 허용하며, PC 자체와 네트워크·브로드캐스트 주소는 제외합니다. 웹 화면의 `window.__SOC`를 읽고 자바스크립트 실행과 카메라 영상 요청은 하지 않습니다. HTTP 응답은 암호화되지 않으며 장치의 신원을 인증하지 않습니다. 공용 네트워크로 옮기기 전에 조회를 꺼 주세요.
 - **SteamVR**은 이미 실행 중일 때 [OpenVR의 백그라운드 모드](https://github.com/ValveSoftware/openvr/wiki/API-Documentation)로 헤드셋, 컨트롤러, 트래커를 조회합니다. SteamVR을 자동 실행하지 않습니다. 이 PC의 SteamVR에 포함된 OpenVR 라이브러리와 IVRSystem_023 인터페이스를 사용합니다. VIVE 트래커는 SteamVR에서 지정한 신체 부위가 있으면 이름에 반영합니다. Watchman USB 수신기 수와 실제 VR 장치 수는 별개입니다. VR 드라이버가 제공하지 않는 잔량은 추정하지 않습니다.
+  - 기본 설치와 별도 Steam 라이브러리 모두 현재 Windows 세션에서 실행 중인 `vrserver.exe`와 설치 위치가 일치해야 합니다. 네트워크 드라이브와 정션·심볼릭 링크 경로를 제외하며, 설치 경로와 트래커 역할을 읽는 두 설정 파일은 각각 1 MiB까지 허용합니다.
 - **다른 네트워크 장치**는 [Windows가 보고하는 Wi-Fi Direct, UPnP, WSD 연결](https://learn.microsoft.com/ko-kr/windows/apps/develop/devices-sensors/enumerate-devices-over-a-network)을 대상으로 합니다. Windows에서 연결 상태 또는 배터리 정보를 확인할 수 없는 장치는 검색되지 않을 수 있습니다. 모든 Wi-Fi 장비의 배터리를 일괄 조회할 수는 없습니다.
 - **Bluetooth**는 현재 연결된 Classic / LE 장치의 Windows 보고값을 사용합니다. LE 기기는 필요할 때 [표준 배터리 서비스](https://learn.microsoft.com/ko-kr/windows/apps/develop/devices-sensors/gatt-client)를 읽습니다.
 - **Bluetooth 게임패드**에서 잔량을 확인할 수 없으면 [Windows.Gaming.Input 배터리 보고서](https://learn.microsoft.com/en-us/uwp/api/windows.gaming.input.gamepad.trygetbatteryreport)의 남은 용량과 완충 용량으로 백분율을 계산합니다. 게임패드의 제조사·제품 ID와 Windows 장치 그룹을 대조해 기존 Bluetooth 항목에 표시하므로 별칭과 표시 설정이 유지됩니다. 같은 모델이 여러 대여서 구분할 수 없거나 유선으로 인식된 경우에는 이 값을 사용하지 않습니다.
@@ -117,9 +122,13 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 
 표시 여부는 위젯에서 보이는 항목을 제어합니다. 숨긴 장치의 상태도 모니터링하여 설정 창에 반영합니다. 지난번에 검색된 장치의 설정은 재연결을 위해 유지합니다. 장치별 설정과 위치는 `%LOCALAPPDATA%\BatteryCheck\settings.json`에 저장합니다. VR 일련번호와 Bluetooth 식별자는 해시값을 사용합니다. 일련번호가 없는 장치는 연결 순서나 USB 포트가 바뀌면 별도 항목으로 인식될 수 있습니다.
 
-Windows 장치 검색과 나래 페이셜 로컬 상태 조회를 사용합니다. 연결된 BLE 장치가 지원하면 표준 배터리 알림을 구독하고 종료 시 구독을 정리합니다. 페어링은 변경하지 않습니다. 자동 시작을 켜면 [현재 사용자의 Run 키](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys)에 실행 파일 경로를 등록합니다.
+장치 이름과 별칭은 설정 파일에서 그대로 읽을 수 있으므로 진단 자료를 공유할 때 가려 주세요. 설정 파일이 2 MiB를 초과하면 기존 파일을 덮어쓰지 않고 기본 설정으로 시작합니다. 이 경우 앱을 종료하고 기존 파일을 백업한 뒤 크기를 줄이거나 다른 곳으로 옮겨야 새 설정을 저장할 수 있습니다.
+
+Windows 장치 검색을 사용합니다. 연결된 BLE 장치가 지원하면 표준 배터리 알림을 구독하고 종료 시 구독을 정리합니다. 페어링은 변경하지 않습니다. 자동 시작을 켜면 [현재 사용자의 Run 키](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys)에 실행 파일 경로를 등록합니다.
 
 업데이트 확인 시 [GitHub 릴리스 API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)에 앱 이름과 버전을 포함한 요청을 보냅니다. 설치를 선택하면 GitHub에서 릴리스 파일을 받아 `%LOCALAPPDATA%\BatteryCheck\Updates`에 검증한 MSI를 저장합니다. 장치 정보, 별칭, 사용자 설정은 GitHub로 전송하지 않습니다.
+
+새 릴리스의 MSI와 `.sha256` 두 파일 모두 GitHub API에 SHA-256 값이 있어야 앱에서 업데이트할 수 있습니다. 각 파일을 API 값과 대조하고, 설치 직전 MSI의 크기와 해시를 다시 검사합니다. Windows에 설치 파일을 전달할 때까지 쓰기와 삭제를 제한합니다. 이 검사는 모두 같은 GitHub 배포 경로를 신뢰하므로 게시자의 신원을 독립적으로 인증할 수 없습니다.
 
 ## 개발 및 검증
 
@@ -130,7 +139,7 @@ Windows에서 .NET 10 SDK를 사용합니다. 처음 빌드할 때 Microsoft Win
 Windows x64에서 PowerShell 7과 .NET 10 SDK를 설치한 뒤 프로젝트 루트에서 실행합니다. 설치 내역을 표시하는 DLL을 빌드하려면 Visual Studio 또는 Build Tools의 **C++를 사용한 데스크톱 개발** 구성 요소(MSVC x64, Windows SDK)도 필요합니다. WiX 도구는 NuGet을 통해 복원됩니다.
 
 ```powershell
-pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.41 -RuntimeVersion 10.0.16
+pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.42 -RuntimeVersion 10.0.16
 ```
 
 `dist`에 설치 파일과 SHA-256 체크섬이 생성됩니다. 새 빌드를 배포할 때는 버전을 올리고 `-RuntimeVersion`으로 포함할 .NET 10 패치 버전을 지정합니다. 앱의 업데이트 기능이 인식하도록 GitHub 정식 릴리스의 태그는 `vX.Y.Z`로 지정하고 `BatteryCheck-X.Y.Z-win-x64.msi`와 같은 이름 뒤에 `.sha256`이 붙은 파일을 함께 첨부합니다. 배포 파일은 소스 트리에 포함하지 않습니다.
@@ -138,7 +147,7 @@ pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.41 -RuntimeVersion 10.0.
 설치 마법사의 이미지 두 장은 앱 아이콘 원본을 바탕으로 만듭니다. 원본을 바꿨다면 Windows PowerShell에서 `.\installer\Build-Branding.ps1`을 실행합니다. 빌드 후 아래 명령의 `<Payload 경로>`에 빌드가 출력한 폴더를 넣으면 실제 설치 없이 패키지 버전과 파일, 이미지, 진행률·작업 항목 표시, 제거 바로가기 및 옵션 조건을 검사합니다.
 
 ```powershell
-pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.41-win-x64.msi -Payload "<Payload 경로>"
+pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.42-win-x64.msi -Payload "<Payload 경로>"
 ```
 
 ### 개발 빌드 및 테스트
@@ -161,7 +170,9 @@ dotnet run --project BatteryCheck.Probe -c Release -- --openvr
 
 `--live`는 별도 테스트 설정으로 위젯, 옵션의 다섯 메뉴와 팔레트를 숨김 상태에서 렌더링합니다. 화면 고정과 해제, 배율, 예시 장치 수, 이미지 편집과 반전, 네 가지 언어, 초기화 확인과 취소, 테마 전환, VR 감지 중지, Bluetooth 정보 조회, 상시 모니터링과 종료, 양쪽 새로고침 버튼을 확인합니다. 장치 연결 버튼은 누르지 않습니다. 테스트 파일과 미리보기는 `obj/ui-checks`에만 저장합니다. 콘솔의 `--openvr`은 연결 동작을 추가로 검증합니다. `--interfaces`는 HID 인터페이스를 출력합니다. `--watchman`은 SteamVR이 꺼져 있을 때 수신기별로 최대 5초간 데이터 유무만 확인합니다.
 
-`--other-options`는 모의 시작 앱 등록과 릴리스 응답을 사용해 네 언어의 기타 옵션, 저장·취소·초기화와 검증된 설치 파일의 전달을 검사합니다. 실제 시작 프로그램을 바꾸거나 MSI를 실행하지 않습니다.
+`--other-options`는 모의 시작 앱 등록과 릴리스 응답으로 네 언어의 옵션, 저장·취소·초기화, 나래 조회 전환, 임시 데이터 삭제·종료와 검증한 설치 파일 전달을 검사합니다. 실제 사용자 데이터를 삭제하거나 시작 프로그램을 바꾸거나 MSI를 실행하지 않습니다.
+
+콘솔에서도 나래 페이셜 HTTP 조회는 `--nare`를 지정한 경우에만 실행됩니다. `--openvr`은 SteamVR 서버가 꺼져 있으면 DLL을 로드하지 않습니다.
 
 `--readme-preview`는 실제 장치를 조회하지 않고 예시 데이터로 `docs/widget.png`를 생성합니다.
 

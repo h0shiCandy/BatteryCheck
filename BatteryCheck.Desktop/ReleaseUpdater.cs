@@ -21,8 +21,7 @@ internal sealed class ReleaseUpdater(HttpClient client, string directory)
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, AllowDuplicateProperties = false
     };
 
-    internal ReleaseUpdater() : this(Shared, Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BatteryCheck", "Updates")) { }
+    internal ReleaseUpdater() : this(Shared, Path.Combine(AppDataFiles.Root, "Updates")) { }
 
     private static readonly Version AssemblyVersion = typeof(ReleaseUpdater).Assembly.GetName().Version!;
     internal static Version CurrentVersion { get; } = new(AssemblyVersion.Major, AssemblyVersion.Minor, AssemblyVersion.Build);
@@ -34,6 +33,24 @@ internal sealed class ReleaseUpdater(HttpClient client, string directory)
     {
         internal string Name => $"BatteryCheck-{Version}-win-x64.msi";
         internal string Url => $"https://github.com/{Repository}/releases/download/v{Version}/{Name}";
+    }
+
+    internal sealed record DownloadedInstaller(string Path, long Size, string Digest)
+    {
+        internal void OpenVerified(Action<string> launch)
+        {
+            // Saving the options can take time. Check the actual file again and keep
+            // write and delete sharing disabled until the shell has accepted the path.
+            AppDataFiles.EnsureLocalDirectory(System.IO.Path.GetDirectoryName(Path)!);
+            if ((File.GetAttributes(Path) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Unexpected installer link.");
+            using var file = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read,
+                65536, FileOptions.SequentialScan);
+            if (file.Length != Size || !Digest.Equals(Convert.ToHexString(SHA256.HashData(file)),
+                    StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Installer changed after download.");
+            launch(Path);
+        }
     }
 
     internal async Task<Release> CheckAsync(CancellationToken cancellationToken)
@@ -52,45 +69,50 @@ internal sealed class ReleaseUpdater(HttpClient client, string directory)
 
         var release = new Release(version);
         if (version <= CurrentVersion) return release;
-        Asset Require(string suffix, long limit)
+        (long Size, string Digest) Require(string suffix, long limit)
         {
             var matches = info.Assets?.Where(a => a?.Name == release.Name + suffix).ToArray();
             if (matches is not [{ State: "uploaded", Size: > 0 } asset] || asset.Size > limit ||
                 asset.BrowserDownloadUrl != release.Url + suffix ||
-                (asset.Digest is { } digest && (!digest.StartsWith("sha256:", StringComparison.Ordinal) ||
-                    !IsHash(digest[7..]))))
+                asset.Digest is not { } digest || !digest.StartsWith("sha256:", StringComparison.Ordinal) ||
+                !IsHash(digest[7..]))
                 throw new InvalidDataException("Invalid release asset.");
-            return asset;
+            return (asset.Size, digest[7..]);
         }
         var installer = Require("", MaxInstallerBytes);
         var checksum = Require(".sha256", 4096);
-        return new Release(version, installer.Size, installer.Digest?[7..], checksum.Size, checksum.Digest?[7..]);
+        return new Release(version, installer.Size, installer.Digest, checksum.Size, checksum.Digest);
     }
 
-    internal async Task<string> DownloadAsync(Release release, CancellationToken cancellationToken,
+    internal async Task<DownloadedInstaller> DownloadAsync(Release release, CancellationToken cancellationToken,
         IProgress<int>? progress = null)
     {
         if (release.Version <= CurrentVersion || release.Size is <= 0 or > MaxInstallerBytes ||
-            release.ChecksumSize is <= 0 or > 4096)
-            throw new InvalidDataException("No newer installer.");
+            release.ChecksumSize is <= 0 or > 4096 ||
+            release.Digest is not { } digest || release.ChecksumDigest is not { } checksumDigest)
+            throw new InvalidDataException("No verified release metadata.");
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
         var token = timeout.Token;
         var checksum = await ReadSmallAsync(release.Url + ".sha256", release.ChecksumSize, token).ConfigureAwait(false);
-        var line = Encoding.ASCII.GetString(checksum).TrimEnd('\r', '\n');
+        var line = Encoding.ASCII.GetString(checksum);
+        if (line.EndsWith("\r\n", StringComparison.Ordinal)) line = line[..^2];
+        else if (line.EndsWith('\n')) line = line[..^1];
         if (checksum.Length != release.ChecksumSize ||
-            (release.ChecksumDigest != null && !release.ChecksumDigest.Equals(
-                Convert.ToHexString(SHA256.HashData(checksum)), StringComparison.OrdinalIgnoreCase)) ||
-            line.Length < 64 || !IsHash(line[..64]) || line[64..] != "  " + release.Name ||
-            (release.Digest != null && !release.Digest.Equals(line[..64], StringComparison.OrdinalIgnoreCase)))
+            !checksumDigest.Equals(Convert.ToHexString(SHA256.HashData(checksum)), StringComparison.OrdinalIgnoreCase) ||
+            line.Length < 64 || !digest.Equals(line[..64], StringComparison.OrdinalIgnoreCase) ||
+            line[64..] != "  " + release.Name)
             throw new InvalidDataException("Invalid installer checksum.");
 
         using var response = await GetAsync(release.Url, token).ConfigureAwait(false);
         if (response.Content.Headers.ContentLength is long size && size != release.Size)
             throw new InvalidDataException("Unexpected installer size.");
         using var source = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-        var folder = Directory.CreateDirectory(directory).FullName;
+        var folder = Path.GetFullPath(directory);
+        AppDataFiles.EnsureLocalDirectory(folder);
+        Directory.CreateDirectory(folder);
+        AppDataFiles.EnsureLocalDirectory(folder);
         var path = Path.Combine(folder, release.Name);
         var staging = Path.Combine(folder, $"{Guid.NewGuid():N}.partial");
         try
@@ -114,20 +136,29 @@ internal sealed class ReleaseUpdater(HttpClient client, string directory)
                     if (percent != previous) progress?.Report(previous = percent);
                 }
                 if (total != release.Size || !Convert.ToHexString(hash.GetHashAndReset())
-                    .Equals(line[..64], StringComparison.OrdinalIgnoreCase))
+                    .Equals(digest, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("Installer checksum mismatch.");
+
+                // Mark the new file as an Internet download while its data stream is still locked.
+                AppDataFiles.EnsureLocalDirectory(folder);
+                File.WriteAllText(staging + ":Zone.Identifier", $"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={release.Url}\r\n");
             }
 
-            // Keep the Internet zone on the downloaded file, including after its final rename.
-            File.WriteAllText(staging + ":Zone.Identifier", $"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={release.Url}\r\n");
             token.ThrowIfCancellationRequested();
+            if ((File.GetAttributes(staging) & FileAttributes.ReparsePoint) != 0 ||
+                (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0))
+                throw new InvalidDataException("Unexpected installer link.");
             File.Move(staging, path, overwrite: true);
             progress?.Report(100);
-            return path;
+            return new DownloadedInstaller(path, release.Size, digest);
         }
         catch
         {
-            try { File.Delete(staging); }
+            try
+            {
+                AppDataFiles.EnsureLocalDirectory(folder);
+                File.Delete(staging);
+            }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             throw;
         }

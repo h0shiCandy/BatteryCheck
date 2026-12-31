@@ -5,13 +5,13 @@ namespace BatteryCheck;
 
 public static class BatteryScanner
 {
-    public static async Task<IReadOnlyList<Reading>> ScanAsync(bool detectVr = true)
+    public static async Task<IReadOnlyList<Reading>> ScanAsync(bool detectVr = true, bool enableNarePolling = false)
     {
         var bluetooth = BluetoothScan.QueryAsync(detectVr);
         var gamepads = GamingInput.ReadAsync(initialize: true);
         var discovery = HidBatterySource.DiscoverAsync(detectVr);
         var network = NetworkDevices.QueryAsync();
-        var nare = detectVr ? NareTracker.QueryAsync() : null;
+        var nare = detectVr && enableNarePolling ? NareTracker.QueryAsync() : null;
         var results = new List<Reading>();
         int watchman = 0;
         var catalog = await discovery;
@@ -29,11 +29,8 @@ public static class BatteryScanner
         {
             results.Add(new("USB", "HID", null, "장치 열거 실패") { Traits = DeviceTraits.Usb });
         }
-        if (nare is not null)
-        {
-            if (await nare is { } tracker) results.Add(tracker);
-            results.AddRange(OpenVrScan.Query(watchman));
-        }
+        if (nare is not null && await nare is { } tracker) results.Add(tracker);
+        if (detectVr) results.AddRange(OpenVrScan.Query(watchman));
         results.AddRange(await bluetooth);
         results.AddRange(await network);
         results.AddRange(Controllers(await usbGamepad));

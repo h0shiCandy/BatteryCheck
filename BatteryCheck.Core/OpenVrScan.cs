@@ -38,7 +38,7 @@ internal static partial class OpenVrScan
         return rows;
     }
 
-    // Explicit console probe can verify the background-only handshake even when the server is off.
+    // The console probe follows the same server and installation checks as the widget.
     internal static string CheckRuntime() => Read([], probe: true);
 
     private static bool IsRuntimeError(Exception error) =>
@@ -64,45 +64,18 @@ internal static partial class OpenVrScan
         }
     }
 
-    private static string? LibraryPath(Process[] servers)
-    {
-        var arch = Environment.Is64BitProcess ? "win64" : "win32";
-        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-        var standard = Path.Combine(programFiles, @"Steam\steamapps\common\SteamVR\bin", arch, "openvr_api.dll");
-        if (Path.IsPathFullyQualified(standard) && File.Exists(standard)) return standard;
-
-        // For a secondary Steam library, require the registered installation and running
-        // server to match. Never probe the working directory, game folders or PATH.
-        var registry = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            @"openvr\openvrpaths.vrpath");
-        if (servers.Length == 0 || !File.Exists(registry)) return null;
-        using var document = JsonDocument.Parse(File.ReadAllBytes(registry));
-        if (!document.RootElement.TryGetProperty("runtime", out var runtimes)) return null;
-        foreach (var runtime in runtimes.EnumerateArray())
-        {
-            if (runtime.GetString() is not { } root || !Path.IsPathFullyQualified(root) || root.StartsWith(@"\\"))
-                continue;
-            root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
-            if (!root.EndsWith(@"\steamapps\common\SteamVR", StringComparison.OrdinalIgnoreCase)) continue;
-            var serverPath = Path.Combine(root, @"bin\win64\vrserver.exe");
-            if (!servers.Any(p => string.Equals(p.MainModule?.FileName, serverPath, StringComparison.OrdinalIgnoreCase))) continue;
-            var library = Path.Combine(root, "bin", arch, "openvr_api.dll");
-            if (File.Exists(library)) return library;
-        }
-        return null;
-    }
-
-    private sealed class Runtime(nint library, nint table, Shutdown shutdown, Process? server) : IDisposable
+    private sealed class Runtime(nint library, nint table, Shutdown shutdown, Process server) : IDisposable
     {
         internal nint Table => table;
-        internal bool Exited => server?.HasExited == true;
+        internal Process Server { get; } = server;
+        internal bool Exited => Server.HasExited;
 
         public void Dispose()
         {
             try { shutdown(); }
             finally
             {
-                server?.Dispose();
+                Server.Dispose();
                 NativeLibrary.Free(library);
             }
         }
@@ -111,7 +84,7 @@ internal static partial class OpenVrScan
     private static (Runtime? Runtime, string Status) Open(bool probe)
     {
         var servers = Process.GetProcessesByName("vrserver");
-        if (servers.Length == 0 && !probe) return (null, Offline);
+        if (servers.Length == 0) return (null, Offline);
         nint library = 0;
         Shutdown? cleanup = null;
         Runtime? runtime = null;
@@ -121,8 +94,10 @@ internal static partial class OpenVrScan
 
         try
         {
-            var path = LibraryPath(servers);
-            if (path is null) return (null, "SteamVR 설치 경로 미확인");
+            var installation = FindInstallation(servers);
+            if (installation is null) return (null, "SteamVR 설치 경로 미확인");
+            var (server, path) = installation.Value;
+            if (server.HasExited) return (null, Offline);
             const DllImportSearchPath search = DllImportSearchPath.System32 | DllImportSearchPath.UseDllDirectoryForDependencies;
             if (!NativeLibrary.TryLoad(path, typeof(OpenVrScan).Assembly, search, out library))
                 return (null, "OpenVR 라이브러리 로드 실패");
@@ -138,13 +113,15 @@ internal static partial class OpenVrScan
             if (!valid(SystemVersion)) return (null, "OpenVR 인터페이스 미지원");
             var table = get("FnTable:" + SystemVersion, out error);
             if (error != 0 || table == 0) return (null, $"OpenVR 인터페이스 조회 실패 ({error})");
-            runtime = new Runtime(library, table, shutdown, servers.FirstOrDefault());
+            if (server.HasExited) return (null, Offline);
+            runtime = new Runtime(library, table, shutdown, server);
             return (runtime, "");
         }
         finally
         {
             // Transfer ownership to Runtime only after both initialization and table lookup.
-            for (int i = runtime is null ? 0 : 1; i < servers.Length; i++) servers[i].Dispose();
+            foreach (var server in servers)
+                if (server != runtime?.Server) server.Dispose();
             if (runtime is null && library != 0)
             {
                 try { cleanup?.Invoke(); }
@@ -233,9 +210,8 @@ internal static partial class OpenVrScan
         {
             var steam = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
             var file = Path.Combine(steam, @"Steam\config\steamvr.vrsettings");
-            if (!File.Exists(file)) return result;
-            using var json = JsonDocument.Parse(File.ReadAllBytes(file));
-            if (!json.RootElement.TryGetProperty("trackers", out var trackers)) return result;
+            using var json = ReadSettings(file);
+            if (json is null || !json.RootElement.TryGetProperty("trackers", out var trackers)) return result;
             foreach (var item in trackers.EnumerateObject())
             {
                 if (!item.Name.StartsWith("/devices/htc/", StringComparison.OrdinalIgnoreCase)) continue;

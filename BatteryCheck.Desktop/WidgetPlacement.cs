@@ -4,6 +4,8 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace BatteryCheck.Desktop;
 
 internal sealed record DisplayInfo(string Id, string Name, bool Primary, Rect Bounds, Rect WorkArea)

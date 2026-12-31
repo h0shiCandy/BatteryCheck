@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using static BatteryCheck.OpenVrScan.Signal;
 
@@ -11,6 +12,37 @@ internal static class OpenVrChecks
         {
             if (!ok) throw new InvalidOperationException($"OpenVR self-test failed: {scenario}");
         }
+
+        var imports = typeof(OpenVrScan).Assembly.GetCustomAttribute<DefaultDllImportSearchPathsAttribute>();
+        Check(imports?.Paths == DllImportSearchPath.System32, "system DLL search scope");
+
+        const string standard = @"C:\Program Files (x86)\Steam\steamapps\common\SteamVR";
+        const string secondary = @"E:\SteamLibrary\steamapps\common\SteamVR";
+        const string server = @"\bin\win64\vrserver.exe";
+        string arch = Environment.Is64BitProcess ? "win64" : "win32";
+        Check(OpenVrScan.MatchInstallation(standard, []) is null &&
+              OpenVrScan.MatchInstallation(standard, [secondary + server]) is null,
+            "default installation requires its running server");
+        Check(OpenVrScan.MatchInstallation(standard, [standard + server]) is { Index: 0 } primary &&
+              primary.Library == Path.Combine(standard, "bin", arch, "openvr_api.dll"), "matching default server");
+        Check(OpenVrScan.MatchInstallation(secondary.Replace('\\', '/') + "/", [null, standard + server,
+                  secondary.ToLowerInvariant() + server]) is { Index: 2 } selected &&
+              selected.Library == Path.Combine(secondary.ToLowerInvariant(), "bin", arch, "openvr_api.dll"),
+            "secondary library selects the matching server, ignoring unrelated processes");
+        Check(OpenVrScan.MatchInstallation(secondary, [standard + server, secondary + server + ".bak"]) is null,
+            "wrong installation or executable");
+        foreach (var invalid in new[] { @"\\host\share", @"//host/share", @"\\?\C:\Steam", @"C:Steam",
+                     @"Steam", @"C:\Steam\..\Steam", @"C:\Steam:other", @"C:\Steam" + '\0' })
+        {
+            var root = invalid + @"\steamapps\common\SteamVR";
+            Check(OpenVrScan.MatchInstallation(root, [root.Replace('/', '\\') + server]) is null,
+                "disallowed installation path");
+        }
+        using (var valid = new MemoryStream("""{"runtime":[]}"""u8.ToArray()))
+        using (var settings = OpenVrScan.ParseSettings(valid))
+            Check(settings?.RootElement.GetProperty("runtime").GetArrayLength() == 0, "bounded settings");
+        using (var oversized = new MemoryStream(new byte[1024 * 1024 + 1]))
+            Check(OpenVrScan.ParseSettings(oversized) is null && oversized.Position == 0, "skip oversized settings");
 
         var first = new OpenVrScan.Device(1, 2, 0, "Controller", "test-serial-A", true, 0f, false);
         var second = first with { Index = 2, Serial = "test-serial-B", Fraction = 0.375f, Charging = true };

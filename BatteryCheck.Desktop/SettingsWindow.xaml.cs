@@ -17,6 +17,8 @@ public partial class SettingsWindow : Window
 
     public bool ResetPosition { get; private set; }
     internal bool ResetAllRequested { get; private set; }
+    internal bool DeleteDataRequested { get; private set; }
+    private bool confirmingDeletion;
     internal event Action? RefreshRequested;
     internal event Action? PlacementChanged;
     internal event Action? ArtworkChanged;
@@ -62,6 +64,7 @@ public partial class SettingsWindow : Window
         activeRows = new ListCollectionView(rows);
         DeviceList.ItemsSource = activeRows;
         DetectVr.IsChecked = settings.DetectVr;
+        NarePolling.IsChecked = settings.EnableNarePolling;
         ShowUnknownDevices.IsChecked = settings.ShowUnknownDevices;
         ShowActiveRows();
         KeepOnTop.IsChecked = settings.Topmost;
@@ -107,7 +110,8 @@ public partial class SettingsWindow : Window
     private void ShowActiveRows()
     {
         BluetoothView.DetectVr = DetectVr.IsChecked == true;
-        bool Eligible(DeviceRow row) => DetectVr.IsChecked == true || !row.Setting.Traits.HasFlag(DeviceTraits.Vr);
+        bool Eligible(DeviceRow row) => (DetectVr.IsChecked == true || !row.Setting.Traits.HasFlag(DeviceTraits.Vr))
+            && (row.Setting.Id != "network:nare" || (DetectVr.IsChecked == true && NarePolling.IsChecked == true));
         bool Include(DeviceRow row) => Eligible(row) && (ShowUnknownDevices.IsChecked == true || row.HasBattery);
         // Rebuilding an unchanged view discards the editor (and any IME composition)
         // when a device temporarily stops reporting while the options window is open.
@@ -157,8 +161,18 @@ public partial class SettingsWindow : Window
 
     private void Cancel(object sender, RoutedEventArgs e) => DialogResult = false;
 
-    private void RequestReset(object sender, RoutedEventArgs e)
+    private void RequestReset(object sender, RoutedEventArgs e) => AskForReset(deleteData: false);
+    private void RequestDeleteData(object sender, RoutedEventArgs e) => AskForReset(deleteData: true);
+
+    private void AskForReset(bool deleteData)
     {
+        confirmingDeletion = deleteData;
+        ResetHeading.Text = Loc.T(deleteData ? "DeleteConfirm" : "ResetConfirm");
+        ResetDetails.Text = Loc.T(deleteData ? "DeleteDetails" : "ResetDetails");
+        if (deleteData && startupEnabled != false)
+            ResetDetails.Text += "\n" + Loc.T(startupEnabled == true ? "DeleteStartup" : "StartupUnavailable");
+        ResetPreserve.Text = Loc.T(deleteData ? "DeletePreserve" : "ResetPreserve");
+        ConfirmResetButton.Content = Loc.T(deleteData ? "DeleteAndExit" : "Reset");
         SettingsBody.IsEnabled = false;
         ResetConfirmation.Visibility = Visibility.Visible;
         CancelResetButton.Focus();
@@ -170,7 +184,8 @@ public partial class SettingsWindow : Window
     {
         ResetConfirmation.Visibility = Visibility.Collapsed;
         SettingsBody.IsEnabled = true;
-        ResetAllButton.Focus();
+        (confirmingDeletion ? DeleteDataButton : ResetAllButton).Focus();
+        confirmingDeletion = false;
     }
 
     private void ConfirmReset(object sender, RoutedEventArgs e)
@@ -181,13 +196,14 @@ public partial class SettingsWindow : Window
             DismissReset();
             return;
         }
-        ResetAllRequested = true;
+        DeleteDataRequested = confirmingDeletion;
+        ResetAllRequested = !confirmingDeletion;
         DialogResult = true;
     }
 
     private void Save(object sender, RoutedEventArgs e) => SaveOptions();
 
-    private void SaveOptions(string? installer = null)
+    private void SaveOptions(ReleaseUpdater.DownloadedInstaller? installer = null)
     {
         if (!TryReadUpdateInterval(out int intervalMinutes)) return;
         // Only import new files on Save. Reusing an image in multiple layers needs one copy.
@@ -208,6 +224,7 @@ public partial class SettingsWindow : Window
         if (!ApplyStartup(StartWithWindows.IsChecked == true)) return;
         settings.Language = (string)LanguageChoices.SelectedValue;
         settings.DetectVr = DetectVr.IsChecked == true;
+        settings.EnableNarePolling = NarePolling.IsChecked == true;
         settings.ShowUnknownDevices = ShowUnknownDevices.IsChecked == true;
         foreach (var row in rows)
             row.Setting.Alias = row.Setting.Alias?.Trim() ?? "";

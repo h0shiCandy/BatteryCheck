@@ -66,7 +66,7 @@ if (args.Contains("--interfaces"))
     foreach (var d in Hid.Enumerate().OrderBy(d => d.Interface))
         Console.WriteLine($"{d.Interface,-35} {d.Caps.Page:X4}:{d.Caps.Usage:X4} in/out/feature {d.Caps.InputBytes}/{d.Caps.OutputBytes}/{d.Caps.FeatureBytes} {d.Manufacturer} {d.Product}");
 }
-foreach (var row in await BatteryScanner.ScanAsync())
+foreach (var row in await BatteryScanner.ScanAsync(enableNarePolling: args.Contains("--nare")))
 {
     string battery = row.Percent is int value ? $"{value}%" : "—";
     Console.WriteLine($"{row.Name} | {row.Connection} | {battery} | {row.Status}");

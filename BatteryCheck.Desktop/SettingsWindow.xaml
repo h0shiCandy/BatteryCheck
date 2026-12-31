@@ -283,7 +283,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- Both destructive actions keep fixed, opaque colors across themes and custom images. -->
+        <!-- Destructive actions keep fixed, opaque colors across themes and custom images. -->
         <Style x:Key="ResetAction" TargetType="Button">
             <Setter Property="Height" Value="40"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -485,6 +485,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="34"/>
                             <RowDefinition Height="36"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <DockPanel>
                             <CheckBox x:Name="KeepOnTop" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{DynamicResource L.Topmost}"/>
@@ -515,6 +516,18 @@
                                       AutomationProperties.Name="{DynamicResource L.Unknown}" Checked="FilterChanged" Unchecked="FilterChanged"
                                       ToolTip="{DynamicResource L.UnknownTip}"/>
                             <TextBlock VerticalAlignment="Center" Text="{DynamicResource L.Unknown}" />
+                        </DockPanel>
+                        <DockPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,7,0,0">
+                            <CheckBox x:Name="NarePolling" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                      Margin="20,0,0,0" IsEnabled="{Binding IsChecked, ElementName=DetectVr}"
+                                      AutomationProperties.Name="{DynamicResource L.NarePolling}"
+                                      AutomationProperties.HelpText="{DynamicResource L.NareHint}"
+                                      Checked="FilterChanged" Unchecked="FilterChanged"/>
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L.NarePolling}"/>
+                                <TextBlock Text="{DynamicResource L.NareHint}" FontSize="12.5" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
+                            </StackPanel>
                         </DockPanel>
                     </Grid>
                 </Border>
@@ -656,6 +669,18 @@
                                        Foreground="{DynamicResource MutedBrush}"/>
                         </StackPanel>
                     </DockPanel>
+                    <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,22,0,18"/>
+                    <DockPanel Margin="0,0,0,6">
+                        <Button x:Name="DeleteDataButton" DockPanel.Dock="Right" Click="RequestDeleteData"
+                                Content="{DynamicResource L.DeleteTitle}" Height="40" Padding="16,0" Margin="30,0,0,0"
+                                BorderBrush="{DynamicResource CriticalBrush}" Foreground="{DynamicResource CriticalBrush}"
+                                FontWeight="SemiBold" Background="{DynamicResource CardBrush}"/>
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource L.LocalData}" FontSize="17" FontWeight="SemiBold"/>
+                            <TextBlock Text="{DynamicResource L.DeleteHint}" TextWrapping="Wrap" LineHeight="23"
+                                       Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </ScrollViewer>
             <Border Grid.Row="3" Padding="24,13,24,15" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}">
@@ -723,13 +748,13 @@
             <Border VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="454" CornerRadius="16"
                     Background="{DynamicResource BackgroundBrush}" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" Padding="26">
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource L.ResetConfirm}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <TextBlock Text="{DynamicResource L.ResetDetails}" LineHeight="23" Margin="0,14,0,10" TextWrapping="Wrap"/>
-                    <TextBlock Text="{DynamicResource L.ResetPreserve}" Foreground="{DynamicResource MutedBrush}" LineHeight="22" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="ResetHeading" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="ResetDetails" LineHeight="23" Margin="0,14,0,10" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="ResetPreserve" Foreground="{DynamicResource MutedBrush}" LineHeight="22" TextWrapping="Wrap"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
                         <Button x:Name="CancelResetButton" Padding="14,0" MinWidth="80" Height="40" Content="{DynamicResource L.Cancel}"
                                 Background="{DynamicResource CardBrush}" Click="CancelReset" Margin="0,0,10,0"/>
-                        <Button x:Name="ConfirmResetButton" Style="{StaticResource ResetAction}" Content="{DynamicResource L.Reset}" Click="ConfirmReset"/>
+                        <Button x:Name="ConfirmResetButton" Style="{StaticResource ResetAction}" Click="ConfirmReset"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

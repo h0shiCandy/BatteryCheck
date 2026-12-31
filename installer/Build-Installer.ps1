@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')]
-    [string]$Version = '1.1.41',
+    [string]$Version = '1.1.42',
     [ValidatePattern('^10\.0\.\d+$')]
     [string]$RuntimeVersion = '10.0.16'
 )
