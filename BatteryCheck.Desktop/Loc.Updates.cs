@@ -16,7 +16,7 @@ internal static partial class Loc
         t.Add("AheadOfRelease", new("현재 버전이 최신 공개 버전(v{0})보다 높습니다.", "This build is newer than the latest release (v{0}).", "現在のバージョンは最新の公開版（v{0}）より新しいものです。", "当前版本比最新公开版本（v{0}）更新。"));
         t.Add("UpdateAvailable", new("새 버전 v{0}으로 업데이트하는 것을 권장합니다.", "We recommend updating to v{0}.", "v{0} への更新をおすすめします。", "建议更新到新版本 v{0}。"));
         t.Add("InstallUpdate", new("저장 후 업데이트", "Save and update", "保存して更新", "保存并更新"));
-        t.Add("InstallHint", new("검증 후 옵션을 저장합니다. 설치 파일이 열리면 위젯이 종료됩니다.", "Settings are saved after verification. The widget closes when the installer opens.", "検証後に設定を保存します。インストーラーが起動するとウィジェットが閉じます。", "验证后将保存设置。安装程序启动时，小组件将关闭。"));
+        t.Add("InstallHint", new("검증 후 옵션을 저장하고 위젯을 닫습니다. 업데이트를 마치고 ‘마침’을 누르면 위젯이 다시 열립니다.", "After verification, settings are saved and the widget closes. Click Finish after the update to reopen it.", "検証後に設定を保存し、ウィジェットを閉じます。更新後に「完了」を押すと自動で再起動します。", "验证后将保存设置并关闭小组件。更新成功后，点击“完成”即可自动重新打开小组件。"));
         t.Add("Downloading", new("v{0} 설치 파일 다운로드 중 · {1}%", "Downloading v{0} · {1}%", "v{0} をダウンロード中 · {1}%", "正在下载 v{0} · {1}%"));
         t.Add("DownloadFailed", new("다운로드하지 못했습니다. 인터넷 연결과 저장 공간을 확인한 뒤 다시 시도해 주세요.", "Download failed. Check your connection and free space, then retry.", "ダウンロードに失敗しました。接続と空き容量を確認して再試行してください。", "下载失败。请检查网络连接和可用空间，然后重试。"));
         t.Add("VerificationFailed", new("설치 파일을 검증하지 못해 실행을 중단했습니다. 업데이트를 다시 확인해 주세요.", "Installer verification failed. Nothing was launched. Check for updates again.", "検証に失敗したためインストーラーを起動しませんでした。更新を再確認してください。", "安装包验证失败，已停止启动。请重新检查更新。"));

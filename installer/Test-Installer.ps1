@@ -83,6 +83,45 @@ foreach ($id in 'Expand','Collapse') {
 }
 Write-Host 'Live MSI progress, embedded history handler and details buttons passed.'
 
+# The installer must launch its own installed EXE from the successful Finish
+# button, never from an execution sequence, a failure dialog or a quiet install.
+$restart = Read-InstallerRows "SELECT Type, Source FROM CustomAction WHERE Action='RestartAfterUpgrade'"
+$exe = Read-InstallerRows "SELECT FileName FROM File WHERE File='BatteryCheckExe'"
+$triggers = @(Read-InstallerRows "SELECT Dialog_, Control_, Ordering, Condition FROM ControlEvent WHERE Event='DoAction' AND Argument='RestartAfterUpgrade'")
+$finish = Read-InstallerRows "SELECT Ordering FROM ControlEvent WHERE Dialog_='ExitDialog' AND Control_='Finish' AND Event='EndDialog'"
+$success = Read-InstallerRows "SELECT Sequence FROM InstallUISequence WHERE Action='ExitDialog'"
+# MSI type 18 uses a File-table reference. 0xC0 runs it asynchronously without waiting.
+if ($restart.IntegerData(1) -ne (18 -bor 0xC0) -or $restart.StringData(2) -cne 'BatteryCheckExe' -or
+    $exe.StringData(1).Split('|')[-1] -cne 'BatteryCheck.exe' -or $success.IntegerData(1) -ne -1 -or
+    $triggers.Count -ne 1 -or $triggers[0].StringData(1) -cne 'ExitDialog' -or
+    $triggers[0].StringData(2) -cne 'Finish' -or $triggers[0].IntegerData(3) -ge $finish.IntegerData(1)) {
+    throw 'Unexpected post-upgrade restart action or Finish button order.'
+}
+foreach ($table in 'InstallUISequence','InstallExecuteSequence') {
+    if (Read-InstallerRows "SELECT Action FROM $table WHERE Action='RestartAfterUpgrade'") {
+        throw "The app must not be launched directly by $table."
+    }
+}
+$session = $installer.OpenPackage($Msi, 1)
+try {
+    $condition = $triggers[0].StringData(4)
+    foreach ($case in @(
+        @{ Name='new';     Upgrade='';    Installed='';  Remove='';    Expected=0 }
+        @{ Name='upgrade'; Upgrade='old'; Installed='';  Remove='';    Expected=1 }
+        @{ Name='repair';  Upgrade='old'; Installed='1'; Remove='';    Expected=0 }
+        @{ Name='remove';  Upgrade='old'; Installed='';  Remove='ALL'; Expected=0 }
+    )) {
+        $session.Property('WIX_UPGRADE_DETECTED') = $case.Upgrade
+        $session.Property('Installed') = $case.Installed
+        $session.Property('REMOVE') = $case.Remove
+        if ($session.EvaluateCondition($condition) -ne $case.Expected) {
+            throw "Unexpected restart decision for $($case.Name)."
+        }
+    }
+}
+finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($session) }
+Write-Host 'Upgrade-only, non-blocking restart on successful Finish passed.'
+
 foreach ($dir in 'INSTALLFOLDER','ProgramMenuFolder') {
     $entry = Read-InstallerRows "SELECT Target, Arguments FROM Shortcut WHERE Directory_='$dir' AND Arguments='/x [ProductCode]'"
     if (!$entry -or $entry.StringData(1) -ne '[System64Folder]msiexec.exe') { throw "Missing uninstall shortcut in $dir." }

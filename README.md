@@ -23,7 +23,7 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 2. 이미 실행 중인 위젯은 종료하고 MSI를 엽니다. 설치는 현재 Windows 사용자에게만 적용됩니다.
 3. 설치 위치를 정한 뒤 **바로가기 설정**에서 바탕화면과 시작 메뉴를 각각 선택합니다. 처음에는 시작 메뉴만 선택됩니다.
 4. 설치 중 진행률 막대 아래에서 **자세히 보기**를 누르면 작업 단계와 파일명, 바로가기 이름이 한 줄씩 쌓입니다. 위로 스크롤해 앞선 작업을 확인할 수 있습니다. **간단히 보기**로 접었다가 다시 펼치면 접어 둔 동안의 내역도 표시됩니다.
-5. 설치가 끝나면 선택한 바로가기 또는 설치 폴더의 `BatteryCheck.exe`를 실행합니다. 기본 경로는 `%LOCALAPPDATA%\Programs\BatteryCheck`입니다. 업그레이드 시 기존 설치 위치와 바로가기 선택을 불러오며, 저장된 위젯 설정을 유지합니다.
+5. 처음 설치했다면 선택한 바로가기 또는 설치 폴더의 `BatteryCheck.exe`를 실행합니다. 기본 경로는 `%LOCALAPPDATA%\Programs\BatteryCheck`입니다. 업그레이드 시 기존 설치 위치와 바로가기 선택을 불러오며, 저장된 위젯 설정을 유지합니다. v1.1.2 이상으로 업데이트하면 완료 화면에서 **마침**을 누를 때 새 버전이 자동으로 실행됩니다.
 
 설치 파일은 코드 서명되지 않았습니다. 릴리스의 `.sha256` 파일에서 확인할 수 있는 값과 PowerShell의 `Get-FileHash .\BatteryCheck-버전-win-x64.msi -Algorithm SHA256` 결과를 비교할 수 있습니다.
 
@@ -96,7 +96,7 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 - **앱 언어**에서 한국어, 중국어 간체(简体中文), 일본어(日本語), 영어(English) 중 하나를 선택하고 저장합니다. 재시작 없이 적용되며 장치에 지정한 별칭은 유지됩니다.
 - **Windows 시작 앱에 추가**는 기본적으로 꺼져 있습니다. 켜고 **저장**하면 현재 계정으로 Windows에 로그인할 때 위젯이 자동으로 실행됩니다. 끄고 저장하면 등록이 해제됩니다. **취소**하면 등록 상태가 바뀌지 않습니다. Windows에서 실행을 차단했다면 **설정 → 앱 → 시작 프로그램**도 확인하세요.
 - **앱 업데이트**에는 실행 중인 버전이 표시됩니다. 옵션 창에서 **기타 옵션**을 처음 열면 [GitHub의 최신 정식 릴리스](https://github.com/h0shiCandy/BatteryCheck/releases/latest)를 확인합니다. **업데이트 확인**으로 다시 조회할 수 있습니다.
-- 새 버전이 있을 때 **저장 후 업데이트**를 누르면 Windows x64 MSI와 체크섬을 내려받습니다. 다운로드 중에는 취소할 수 있습니다. 크기와 SHA-256 검증에 성공하면 편집 중인 옵션을 저장하고 설치 마법사를 엽니다. 설치 파일이 열리면 위젯이 종료됩니다. 마법사에서 설치를 마친 뒤 앱을 다시 실행하세요. v1.0.0에서는 이 기능이 없으므로 처음 한 번은 새 MSI를 직접 실행해야 합니다.
+- 새 버전이 있을 때 **저장 후 업데이트**를 누르면 Windows x64 MSI와 체크섬을 내려받습니다. 다운로드 중에는 취소할 수 있습니다. 크기와 SHA-256 검증에 성공하면 편집 중인 옵션을 저장하고 설치 마법사를 엽니다. 설치 파일이 열리면 위젯이 종료됩니다. v1.1.2 이상으로 업데이트한 뒤 **마침**을 누르면 위젯이 다시 열립니다. 설치를 취소했거나 설치에 실패했다면 기존 위젯을 직접 실행하세요. v1.0.0에서는 처음 한 번은 새 MSI를 직접 실행해야 합니다.
 - **모든 옵션 초기화**는 테마와 관계없이 빨간색으로 표시됩니다. 확인창에서 **초기화**를 누르면 저장하지 않은 변경 내용과 이전 설정을 지우고 즉시 기본 설정으로 돌아갑니다. Windows 자동 시작이 꺼지고 장치의 표시 여부, 별칭과 순서, 화면과 위치, 크기, 테마와 이미지 설정, 감지 옵션이 초기화됩니다. 언어는 한국어로 돌아갑니다. 원본과 앱에 복사한 이미지 파일, Windows 페어링은 유지됩니다.
 
 ## 지원 장치와 제한
@@ -128,7 +128,7 @@ Windows에서 .NET 10 SDK를 사용합니다. 처음 빌드할 때 Microsoft Win
 Windows x64에서 PowerShell 7과 .NET 10 SDK를 설치한 뒤 프로젝트 루트에서 실행합니다. 설치 내역을 표시하는 DLL을 빌드하려면 Visual Studio 또는 Build Tools의 **C++를 사용한 데스크톱 개발** 구성 요소(MSVC x64, Windows SDK)도 필요합니다. WiX 도구는 NuGet을 통해 복원됩니다.
 
 ```powershell
-pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.1 -RuntimeVersion 10.0.16
+pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.2 -RuntimeVersion 10.0.16
 ```
 
 `dist`에 설치 파일과 SHA-256 체크섬이 생성됩니다. 새 빌드를 배포할 때는 버전을 올리고 `-RuntimeVersion`으로 포함할 .NET 10 패치 버전을 지정합니다. 앱의 업데이트 기능이 인식하도록 GitHub 정식 릴리스의 태그는 `vX.Y.Z`로 지정하고 `BatteryCheck-X.Y.Z-win-x64.msi`와 같은 이름 뒤에 `.sha256`이 붙은 파일을 함께 첨부합니다. 배포 파일은 소스 트리에 포함하지 않습니다.
@@ -136,7 +136,7 @@ pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.1 -RuntimeVersion 10.0.1
 설치 마법사의 이미지 두 장은 앱 아이콘 원본을 바탕으로 만듭니다. 원본을 바꿨다면 Windows PowerShell에서 `.\installer\Build-Branding.ps1`을 실행합니다. 빌드 후 아래 명령의 `<Payload 경로>`에 빌드가 출력한 폴더를 넣으면 실제 설치 없이 패키지 버전과 파일, 이미지, 진행률·작업 항목 표시, 제거 바로가기 및 옵션 조건을 검사합니다.
 
 ```powershell
-pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.1-win-x64.msi -Payload "<Payload 경로>"
+pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.2-win-x64.msi -Payload "<Payload 경로>"
 ```
 
 ### 개발 빌드 및 테스트

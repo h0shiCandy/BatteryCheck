@@ -100,6 +100,13 @@
     <WixVariable Id="WixUIBannerBmp" Value="BrandingBanner.bmp" />
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UIRef Id="WixUI_ErrorProgressText" />
+    <!-- The previous widget exits as soon as it opens the MSI. Let the new
+         installer start the installed file, including after a path change. -->
+    <SetProperty Id="WIXUI_EXITDIALOGOPTIONALTEXT" After="FindRelatedProducts" Sequence="ui"
+                 Condition="WIX_UPGRADE_DETECTED AND NOT Installed AND NOT REMOVE"
+                 Value="마침을 누르면 업데이트된 Battery Check가 자동으로 다시 실행됩니다." />
+    <CustomAction Id="RestartAfterUpgrade" FileRef="BatteryCheckExe" ExeCommand=""
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
     <UI>
       <!-- Observe only action start/data messages. MSI still runs the full wizard. -->
       <EmbeddedUI Id="ProgressLog" SourceFile="$(var.ProgressLog)"
@@ -115,6 +122,9 @@
                Order="99" Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID = &quot;1&quot;" />
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="SetupOptionsDlg"
                Order="99" Condition="NOT Installed AND NOT PATCH" />
+      <!-- ExitDialog only appears on success. Finish closes it at order 999. -->
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="RestartAfterUpgrade"
+               Order="1" Condition="WIX_UPGRADE_DETECTED AND NOT Installed AND NOT REMOVE" />
 
       <Dialog Id="SetupOptionsDlg" Width="370" Height="270" Title="[ProductName] 설치">
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="yes"

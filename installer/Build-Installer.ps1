@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')]
-    [string]$Version = '1.1.1',
+    [string]$Version = '1.1.2',
     [ValidatePattern('^10\.0\.\d+$')]
     [string]$RuntimeVersion = '10.0.16'
 )
@@ -41,7 +41,12 @@ function Write-InstallDirectory([string]$Directory, [int]$Depth) {
     $xml.Add("<RemoveFolder Id='Clean_$id' On='uninstall' />")
     foreach ($file in Get-ChildItem -LiteralPath $Directory -File -Force | Sort-Object Name) {
         $path = [Security.SecurityElement]::Escape([IO.Path]::GetRelativePath($payload, $file.FullName))
-        $xml.Add(('<File Source="$(var.Payload)\{0}" />' -f $path))
+        if ($path -eq 'BatteryCheck.exe') {
+            $xml.Add('<File Id="BatteryCheckExe" Source="$(var.Payload)\BatteryCheck.exe" />')
+        }
+        else {
+            $xml.Add(('<File Source="$(var.Payload)\{0}" />' -f $path))
+        }
     }
     $xml.Add('</Component>')
     foreach ($child in Get-ChildItem -LiteralPath $Directory -Directory | Sort-Object Name) {
