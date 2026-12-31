@@ -33,8 +33,7 @@ public partial class SettingsWindow : Window
         this.startup = startup ?? StartupRegistration.CurrentUser;
         ShowUpdateIndicator.IsChecked = settings.ShowUpdateIndicator;
         InitializeOtherOptions();
-        foreach (RadioButton button in LanguageChoices.Children)
-            button.IsChecked = (string)button.Tag == settings.Language;
+        LanguageChoices.SelectedValue = settings.Language;
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape) return;
@@ -206,7 +205,7 @@ public partial class SettingsWindow : Window
             existingImages.Add(image.Path);
         }
         if (!ApplyStartup(StartWithWindows.IsChecked == true)) return;
-        settings.Language = (string)LanguageChoices.Children.OfType<RadioButton>().Single(b => b.IsChecked == true).Tag;
+        settings.Language = (string)LanguageChoices.SelectedValue;
         settings.DetectVr = DetectVr.IsChecked == true;
         settings.ShowUnknownDevices = ShowUnknownDevices.IsChecked == true;
         foreach (var row in rows)

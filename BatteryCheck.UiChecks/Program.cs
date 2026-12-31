@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Windows.Gaming.Input;
@@ -518,6 +519,13 @@ internal static partial class Program
             "background monitoring does not restart the full scan on a timer");
     }
 
+    private static readonly string[] LanguageCodes = ["ko", "zh", "ja", "en"];
+
+    private static void CheckLanguageChoices(ComboBox choices, string language) =>
+        Check(choices.SelectedValuePath == "Tag" && Equals(choices.SelectedValue, language) &&
+            choices.Items.Cast<ComboBoxItem>().Select(item => (string)item.Tag).SequenceEqual(LanguageCodes),
+            "active language and four ordered choices");
+
     // Use an isolated dialog, a mock release and an in-memory startup switch.
     // No desktop monitor, registry access or installer process is needed.
     private static void CheckOtherOptions(string directory)
@@ -537,7 +545,8 @@ internal static partial class Program
         SettingsWindow Edit(string language, Version version, Func<SettingsWindow, Task> action)
         {
             using var client = UpdateChecks.Client(version);
-            var preferences = WidgetSettings.Load(file) with { Language = language, IsDark = language is "ko" or "ja" };
+            var preferences = WidgetSettings.Load(file) with { IsDark = language is "ko" or "ja" };
+            Check(preferences.Language == language, "reopen with saved language");
             Loc.Apply(language);
             Theme.Apply(preferences);
             var dialog = new SettingsWindow(preferences, [], file, updater: new ReleaseUpdater(client, updates), startup: registration)
@@ -562,6 +571,7 @@ internal static partial class Program
                     Check(dialog.StartWithWindows.IsChecked == startup && dialog.StartWithWindows.IsEnabled, "startup registration read");
                     dialog.OtherTab.IsChecked = true;
                     await CheckRelease();
+                    CheckLanguageChoices(dialog.LanguageChoices, language);
                     Check(dialog.ShowUpdateIndicator.IsVisible && dialog.ShowUpdateIndicator.IsEnabled &&
                         dialog.ShowUpdateIndicator.IsChecked == preferences.ShowUpdateIndicator, "indicator preference restored");
                     if (!preferences.ShowUpdateIndicator && version > current)
@@ -581,19 +591,51 @@ internal static partial class Program
             return dialog;
         }
         var labels = new HashSet<string>();
-        foreach (string language in new[] { "ko", "en", "ja", "zh" })
+        for (int i = 0; i < LanguageCodes.Length; i++)
         {
-            Edit(language, newer, dialog =>
+            string language = LanguageCodes[i], next = LanguageCodes[(i + 1) % LanguageCodes.Length];
+            Edit(language, newer, async dialog =>
             {
+                // ComboBox defers opening until its own Loaded event has run.
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
                 Check(dialog.UpdateStatus.Text == Loc.F("UpdateAvailable", newer), "localized update recommendation");
                 var label = System.Windows.Automation.AutomationProperties.GetName(dialog.ShowUpdateIndicator);
                 Check(label == Loc.T("ShowUpdateIndicator") && labels.Add(label) &&
                     dialog.ShowUpdateIndicator.Content is TextBlock text && text.Text == label, "translated update indicator label");
                 Snapshot(dialog, Path.Combine(directory, $"update-{language}.png"));
+                var choices = dialog.LanguageChoices;
+                Check(choices.IsVisible && choices.IsEnabled && !choices.IsDropDownOpen, "language list starts closed");
+                var popup = (Popup)choices.Template.FindName("PART_Popup", choices);
+                var toggle = (ToggleButton)choices.Template.FindName("OpenList", choices);
+                popup.Opened += (_, _) =>
+                {
+                    // A popup has a separate presentation source from its invisible test window.
+                    if (PresentationSource.FromVisual(popup.Child)?.RootVisual is UIElement root) root.Opacity = 0;
+                };
+                toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
+                Check(choices.IsDropDownOpen && popup.IsOpen && popup.Child.IsVisible, "open language list");
+                var panel = (FrameworkElement)popup.Child;
+                Check(Math.Abs(panel.ActualWidth - choices.ActualWidth) < 1 &&
+                    choices.Items.Cast<ComboBoxItem>().All(item => item.IsVisible && item.ActualHeight > 0),
+                    "language popup width and four rendered rows");
+                SnapshotPopup(dialog, panel, Path.Combine(directory, $"language-list-{language}.png"));
+                choices.IsDropDownOpen = false;
+                Check(!choices.IsDropDownOpen && toggle.IsChecked == false && Equals(choices.SelectedValue, language),
+                    "close without changing language");
+                choices.SelectedValue = next;
                 dialog.StartWithWindows.IsChecked = true;
                 dialog.ShowUpdateIndicator.IsChecked = false;
+                Click(Children<Button>(dialog).Single(b => b.IsCancel && b.IsVisible));
+            });
+            Check(WidgetSettings.Load(file).Language == language && Loc.Language == language, "cancel language change");
+            Edit(language, current, dialog =>
+            {
+                dialog.LanguageChoices.SelectedValue = next;
+                Click(dialog.SaveButton);
                 return Task.CompletedTask;
             });
+            Check(WidgetSettings.Load(file).Language == next, "save selected language");
         }
         Check(!startup && writes == 0 && WidgetSettings.Load(file).ShowUpdateIndicator, "cancel keeps startup and indicator settings");
         Edit("ko", current, dialog =>
@@ -646,7 +688,7 @@ internal static partial class Program
             if (error != null) throw error;
         }
         var saved = WidgetSettings.Load(file);
-        var languages = new[] { "ko", "zh", "ja", "en" };
+        var languages = LanguageCodes;
         var names = new HashSet<string>();
         var red = Color.FromRgb(196, 44, 64);
         for (int i = 0; i < languages.Length; i++)
@@ -671,9 +713,8 @@ internal static partial class Program
                 Capture("screen");
                 dialog.OtherTab.IsChecked = true;
                 Capture("other");
-                var choices = dialog.LanguageChoices.Children.Cast<RadioButton>().ToArray();
-                Check(choices.Length == 4 && (string)choices.Single(b => b.IsChecked == true).Tag == code,
-                    "active language and four choices");
+                var choices = dialog.LanguageChoices;
+                CheckLanguageChoices(choices, code);
                 Check(((SolidColorBrush)dialog.ResetAllButton.Background).Color == red, "fixed reset color");
                 Click(dialog.ResetAllButton);
                 Capture("reset");
@@ -683,11 +724,11 @@ internal static partial class Program
                 Check(!dialog.ResetConfirmation.IsVisible && !dialog.ResetAllRequested, "abort reset");
                 if (i == languages.Length - 1)
                 {
-                    choices[0].IsChecked = true;
+                    choices.SelectedValue = languages[0];
                     dialog.Close();
                     return;
                 }
-                choices.Single(b => (string)b.Tag == languages[i + 1]).IsChecked = true;
+                choices.SelectedValue = languages[i + 1];
                 if (code == "zh")
                 {
                     dialog.AppearanceView.LightMode.IsChecked = true;
@@ -926,6 +967,20 @@ internal static partial class Program
         content.UpdateLayout();
         Directory.CreateDirectory("docs");
         RenderPng(content, content.RenderSize, 2, Path.Combine("docs", "widget.png"));
+    }
+
+    // Popup renders in its own HWND. Use its actual location to include it in the WPF preview.
+    private static void SnapshotPopup(Window window, FrameworkElement popup, string path)
+    {
+        var body = (FrameworkElement)window.Content;
+        var location = body.PointFromScreen(popup.PointToScreen(new Point()));
+        var preview = new DrawingVisual();
+        using (var drawing = preview.RenderOpen())
+        {
+            drawing.DrawRectangle(new VisualBrush(body), null, new Rect(body.RenderSize));
+            drawing.DrawRectangle(new VisualBrush(popup), null, new Rect(location, popup.RenderSize));
+        }
+        RenderPng(preview, body.RenderSize, 1, path);
     }
 
     private static void Snapshot(Window window, string path)

@@ -93,7 +93,7 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 
 ## 기타 옵션
 
-- **앱 언어**에서 한국어, 중국어 간체(简体中文), 일본어(日本語), 영어(English) 중 하나를 선택하고 저장합니다. 재시작 없이 적용되며 장치에 지정한 별칭은 유지됩니다.
+- **앱 언어**에서 현재 언어를 누르면 목록이 펼쳐집니다. 한국어, 중국어 간체(简体中文), 일본어(日本語), 영어(English) 중 하나를 선택하고 **저장**을 누르세요. 재시작 없이 적용되며 장치에 지정한 별칭은 유지됩니다.
 - **Windows 시작 앱에 추가**는 기본적으로 꺼져 있습니다. 켜고 **저장**하면 현재 계정으로 Windows에 로그인할 때 위젯이 자동으로 실행됩니다. 끄고 저장하면 등록이 해제됩니다. **취소**하면 등록 상태가 바뀌지 않습니다. Windows에서 실행을 차단했다면 **설정 → 앱 → 시작 프로그램**도 확인하세요.
 - **앱 업데이트**에는 실행 중인 버전이 표시됩니다. 옵션 창에서 **기타 옵션**을 처음 열면 [GitHub의 최신 정식 릴리스](https://github.com/h0shiCandy/BatteryCheck/releases/latest)를 확인합니다. **업데이트 확인**으로 다시 조회할 수 있습니다.
 - **새 버전이 있으면 위젯에 다운로드 아이콘 표시**는 기본으로 켜져 있습니다. 앱을 시작할 때와 이후 6시간마다 최신 정식 버전을 확인합니다. 새 버전이 있으면 위젯 오른쪽 위의 다운로드 아이콘이 천천히 반짝입니다. Windows에서 애니메이션 효과를 끈 경우에는 아이콘만 표시됩니다. 아이콘을 누르면 **기타 옵션 → 앱 업데이트**가 열립니다. 체크를 해제하고 저장하면 아이콘이 사라지고 백그라운드 조회도 멈춥니다. 기타 옵션에서는 계속 확인할 수 있습니다.
@@ -129,7 +129,7 @@ Windows에서 .NET 10 SDK를 사용합니다. 처음 빌드할 때 Microsoft Win
 Windows x64에서 PowerShell 7과 .NET 10 SDK를 설치한 뒤 프로젝트 루트에서 실행합니다. 설치 내역을 표시하는 DLL을 빌드하려면 Visual Studio 또는 Build Tools의 **C++를 사용한 데스크톱 개발** 구성 요소(MSVC x64, Windows SDK)도 필요합니다. WiX 도구는 NuGet을 통해 복원됩니다.
 
 ```powershell
-pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.3 -RuntimeVersion 10.0.16
+pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.4 -RuntimeVersion 10.0.16
 ```
 
 `dist`에 설치 파일과 SHA-256 체크섬이 생성됩니다. 새 빌드를 배포할 때는 버전을 올리고 `-RuntimeVersion`으로 포함할 .NET 10 패치 버전을 지정합니다. 앱의 업데이트 기능이 인식하도록 GitHub 정식 릴리스의 태그는 `vX.Y.Z`로 지정하고 `BatteryCheck-X.Y.Z-win-x64.msi`와 같은 이름 뒤에 `.sha256`이 붙은 파일을 함께 첨부합니다. 배포 파일은 소스 트리에 포함하지 않습니다.
@@ -137,7 +137,7 @@ pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.3 -RuntimeVersion 10.0.1
 설치 마법사의 이미지 두 장은 앱 아이콘 원본을 바탕으로 만듭니다. 원본을 바꿨다면 Windows PowerShell에서 `.\installer\Build-Branding.ps1`을 실행합니다. 빌드 후 아래 명령의 `<Payload 경로>`에 빌드가 출력한 폴더를 넣으면 실제 설치 없이 패키지 버전과 파일, 이미지, 진행률·작업 항목 표시, 제거 바로가기 및 옵션 조건을 검사합니다.
 
 ```powershell
-pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.3-win-x64.msi -Payload "<Payload 경로>"
+pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.4-win-x64.msi -Payload "<Payload 경로>"
 ```
 
 ### 개발 빌드 및 테스트

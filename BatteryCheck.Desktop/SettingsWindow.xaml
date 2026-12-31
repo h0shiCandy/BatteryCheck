@@ -193,40 +193,90 @@
             <Setter Property="Margin" Value="0,0,9,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style x:Key="LanguageCard" TargetType="RadioButton">
+        <Style x:Key="LanguageOption" TargetType="ComboBoxItem">
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="15"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-            <Setter Property="Height" Value="66"/>
-            <Setter Property="Margin" Value="5,0"/>
+            <Setter Property="Height" Value="40"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Card" Background="{DynamicResource CardBrush}" Padding="16,0"
-                                BorderThickness="1.5" BorderBrush="{DynamicResource LineBrush}" CornerRadius="11">
-                            <DockPanel>
-                                <Grid Width="18" Height="18" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                    <Ellipse x:Name="Dot" Stroke="{DynamicResource MutedBrush}"/>
-                                    <Path x:Name="Check" Visibility="Hidden" Data="M 4,9 L 8,13 14,6"
-                                          Stroke="{DynamicResource OnAccentBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
-                                </Grid>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Row" Background="Transparent" Padding="14,0"
+                                BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}">
+                            <Grid>
                                 <ContentPresenter VerticalAlignment="Center"/>
-                            </DockPanel>
+                                <Path x:Name="SelectedMark" Visibility="Hidden" Data="M 1,6 L 5,10 14,1"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"
+                                      Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LanguagePicker" TargetType="ComboBox">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource LanguageOption}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="Field" CornerRadius="9" BorderThickness="1"
+                                    BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource CardBrush}">
+                                <Grid Margin="14,0" IsHitTestVisible="False">
+                                    <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center"
+                                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                                    <Path x:Name="Chevron" Data="M 1,1 L 7,7 13,1" Stroke="{DynamicResource IconBrush}"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          StrokeThickness="1.7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="OpenList" Focusable="False" ClickMode="Press" Cursor="Hand"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <Border x:Name="ListSurface" Width="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Background="{DynamicResource CardBrush}" CornerRadius="0,0,9,9" Padding="0,0,0,5"
+                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1,0,1,1">
+                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource HoverBrush}"/>
+                                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource IconBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Card" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource AccentFillBrush}"/>
-                                <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource MeterBrush}"/>
-                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="Field" Property="CornerRadius" Value="9,9,0,0"/>
+                                <Setter TargetName="Field" Property="BorderThickness" Value="1,1,1,0"/>
+                                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Chevron" Property="Data" Value="M 1,7 L 7,1 13,7"/>
+                                <Setter TargetName="Chevron" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -483,13 +533,14 @@
                               Data="M 10,1 A 9,9 0 1 1 9.99,1 M 1,10 H 19 M 10,1 C 4,5 4,15 10,19 C 16,15 16,5 10,1 Z"/>
                         <TextBlock Text="{DynamicResource L.AppLanguage}" FontSize="17" FontWeight="SemiBold"/>
                     </DockPanel>
-                    <TextBlock Text="{DynamicResource L.LanguageHint}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,18"/>
-                    <UniformGrid x:Name="LanguageChoices" Rows="1" Margin="-5,0">
-                        <RadioButton Tag="ko" Content="한국어" Language="ko-KR" Style="{StaticResource LanguageCard}"/>
-                        <RadioButton Tag="zh" Content="简体中文" Language="zh-CN" Style="{StaticResource LanguageCard}"/>
-                        <RadioButton Tag="ja" Content="日本語" Language="ja-JP" Style="{StaticResource LanguageCard}"/>
-                        <RadioButton Tag="en" Content="English" Language="en-US" Style="{StaticResource LanguageCard}"/>
-                    </UniformGrid>
+                    <TextBlock Text="{DynamicResource L.LanguageHint}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,12"/>
+                    <ComboBox x:Name="LanguageChoices" SelectedValuePath="Tag" Style="{StaticResource LanguagePicker}"
+                              AutomationProperties.Name="{DynamicResource L.AppLanguage}" Width="288" HorizontalAlignment="Left">
+                        <ComboBoxItem Tag="ko" Content="한국어" Language="ko-KR"/>
+                        <ComboBoxItem Tag="zh" Content="简体中文" Language="zh-CN"/>
+                        <ComboBoxItem Tag="ja" Content="日本語" Language="ja-JP"/>
+                        <ComboBoxItem Tag="en" Content="English" Language="en-US"/>
+                    </ComboBox>
                     <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,22,0,18"/>
                     <DockPanel>
                         <CheckBox x:Name="StartWithWindows" DockPanel.Dock="Right" Style="{StaticResource Switch}"
