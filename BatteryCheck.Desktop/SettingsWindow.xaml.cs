@@ -31,6 +31,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         this.updater = updater;
         this.startup = startup ?? StartupRegistration.CurrentUser;
+        ShowUpdateIndicator.IsChecked = settings.ShowUpdateIndicator;
         InitializeOtherOptions();
         foreach (RadioButton button in LanguageChoices.Children)
             button.IsChecked = (string)button.Tag == settings.Language;
@@ -212,6 +213,7 @@ public partial class SettingsWindow : Window
             row.Setting.Alias = row.Setting.Alias?.Trim() ?? "";
         settings.Devices = rows.Select(row => row.Setting).ToList();
         settings.ShowManualRefresh = ShowManualRefresh.IsChecked == true;
+        settings.ShowUpdateIndicator = ShowUpdateIndicator.IsChecked == true;
         settings.Topmost = KeepOnTop.IsChecked == true;
         ResetPosition = ResetOnSave.IsChecked == true;
         VerifiedInstaller = installer;

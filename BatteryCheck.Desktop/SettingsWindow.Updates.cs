@@ -13,6 +13,13 @@ public partial class SettingsWindow
     private CancellationTokenSource? checking;
     private CancellationTokenSource? download;
     internal string? VerifiedInstaller { get; private set; }
+    internal event Action<Version>? ReleaseChecked;
+
+    internal void OpenUpdates()
+    {
+        OtherTab.IsChecked = true;
+        Loaded += (_, _) => UpdateStatus.BringIntoView();
+    }
 
     private void InitializeOtherOptions()
     {
@@ -74,6 +81,7 @@ public partial class SettingsWindow
         {
             var release = await updater.CheckAsync(request.Token);
             if (request.IsCancellationRequested) return;
+            ReleaseChecked?.Invoke(release.Version);
             if (release.Version > ReleaseUpdater.CurrentVersion)
             {
                 available = release;

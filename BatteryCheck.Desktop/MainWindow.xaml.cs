@@ -30,7 +30,7 @@ public partial class MainWindow : Window
 
     public MainWindow() : this(null, new ReleaseUpdater()) { }
 
-    internal MainWindow(string? settingsFile, ReleaseUpdater? updater = null)
+    internal MainWindow(string? settingsFile, ReleaseUpdater? updater = null, bool monitorDevices = true)
     {
         this.settingsFile = settingsFile;
         this.updater = updater;
@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         Loc.Apply(settings.Language);
         Theme.Apply(settings);
         InitializeComponent();
+        if (monitorDevices) Loaded += (_, _) => RestartMonitoring();
         placement = new WidgetPlacement(this);
         var scale = settings.ScalePercent / 100d;
         WidgetScale.ScaleX = WidgetScale.ScaleY = scale;
@@ -76,7 +77,7 @@ public partial class MainWindow : Window
         ScreensChanged();
         source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         source?.AddHook(WindowMessage);
-        RestartMonitoring();
+        SetUpdateNotifications(settings.ShowUpdateIndicator);
     }
 
     private nint WindowMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
@@ -93,6 +94,7 @@ public partial class MainWindow : Window
         if (stopping) { e.Cancel = true; return; }
         if (closed) return;
         closed = true;
+        SetUpdateNotifications(false);
         placement.Dispose();
         source?.RemoveHook(WindowMessage);
         lifetime?.Cancel();
@@ -153,6 +155,8 @@ public partial class MainWindow : Window
         var dialog = new SettingsWindow(copy, readings, settingsFile, placement.Current(), updater)
             { Owner = this, Topmost = Topmost, Opacity = Opacity, ShowActivated = ShowActivated };
         options = dialog;
+        dialog.ReleaseChecked += ReleaseChecked;
+        if (sender == UpdateIndicator) dialog.OpenUpdates();
         dialog.RefreshRequested += RestartMonitoring;
         dialog.PlacementChanged += () => placement.Apply(copy);
         dialog.ArtworkChanged += () => Wallpaper.Apply(copy);
@@ -185,9 +189,11 @@ public partial class MainWindow : Window
         finally
         {
             dialog.RefreshRequested -= RestartMonitoring;
+            dialog.ReleaseChecked -= ReleaseChecked;
             options = null;
             Theme.Apply(settings);
             ApplyOptions();
+            SetUpdateNotifications(settings.ShowUpdateIndicator);
             if (dialog.DialogResult != true) placement.Apply(settings);
         }
         if (wasVrEnabled != settings.DetectVr) RestartMonitoring();

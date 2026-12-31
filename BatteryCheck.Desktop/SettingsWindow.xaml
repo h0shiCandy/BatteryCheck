@@ -536,6 +536,39 @@
                                        Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
                         </StackPanel>
                     </DockPanel>
+                    <CheckBox x:Name="ShowUpdateIndicator" Margin="0,10,0,0" HorizontalAlignment="Left"
+                              Cursor="Hand" Foreground="{DynamicResource TextBrush}"
+                              AutomationProperties.Name="{DynamicResource L.ShowUpdateIndicator}">
+                        <CheckBox.Template>
+                            <ControlTemplate TargetType="CheckBox">
+                                <DockPanel Background="Transparent" MinHeight="26">
+                                    <Border x:Name="Box" Width="18" Height="18" CornerRadius="4" Margin="0,0,9,0"
+                                            Background="{DynamicResource CardBrush}" BorderThickness="1"
+                                            BorderBrush="{DynamicResource MutedBrush}" VerticalAlignment="Center">
+                                        <Path x:Name="Mark" Visibility="Hidden" Data="M 1,5 L 4.5,8.5 11,1.5"
+                                              Stroke="{DynamicResource OnAccentBrush}" StrokeThickness="2"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ContentPresenter VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsChecked" Value="True">
+                                        <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentFillBrush}"/>
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource MeterBrush}"/>
+                                        <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </CheckBox.Template>
+                        <TextBlock Text="{DynamicResource L.ShowUpdateIndicator}" TextWrapping="Wrap"/>
+                    </CheckBox>
                     <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,22,0,18"/>
                     <DockPanel>
                         <Button x:Name="ResetAllButton" DockPanel.Dock="Right" Style="{StaticResource ResetAction}"

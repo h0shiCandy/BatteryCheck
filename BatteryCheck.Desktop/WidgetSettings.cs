@@ -20,6 +20,7 @@ internal sealed record WidgetSettings
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     public bool ShowManualRefresh { get; set; }
+    public bool ShowUpdateIndicator { get; set; } = true;
     public string Language { get; set; } = "ko";
     public bool Topmost { get; set; } = true;
     public bool DetectVr { get; set; } = true;

@@ -102,6 +102,12 @@
             <local:WidgetArtwork x:Name="Wallpaper" Grid.RowSpan="3"/>
             <DockPanel Margin="16,10,10,9">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button x:Name="UpdateIndicator" Visibility="Collapsed" Style="{StaticResource Action}"
+                            Foreground="{DynamicResource AccentBrush}" Click="OptionsClicked"
+                            IsVisibleChanged="UpdateVisibilityChanged">
+                        <Path x:Name="DownloadGlyph" Style="{StaticResource Glyph}" Width="18" Height="18"
+                              Data="M 9,1 V 12 M 4,7 L 9,12 14,7 M 1,13 V 17 H 17 V 13" />
+                    </Button>
                     <Button x:Name="ThemeToggle" Style="{StaticResource Action}" Click="ToggleTheme">
                         <Path x:Name="ThemeSymbol" Style="{StaticResource Glyph}" Width="17" Height="17" Stretch="Uniform"/>
                     </Button>

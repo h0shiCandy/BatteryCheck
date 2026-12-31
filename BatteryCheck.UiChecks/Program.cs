@@ -7,7 +7,7 @@ using Windows.Gaming.Input;
 using BatteryCheck.Desktop;
 using BatteryCheck;
 
-internal static class Program
+internal static partial class Program
 {
     private static void Check(bool condition, string what)
     {
@@ -530,14 +530,30 @@ internal static class Program
         var registration = new StartupRegistration(() => startup, enabled => { startup = enabled; writes++; });
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         string updates = Path.Combine(directory, "updates", Path.GetRandomFileName());
+        string file = Path.Combine(Directory.CreateDirectory(updates).FullName, "settings.json");
+        File.WriteAllText(file, """{"Topmost":false}""");
+        Check(new WidgetSettings().ShowUpdateIndicator &&
+            WidgetSettings.Load(file) is { Topmost: false, ShowUpdateIndicator: true }, "indicator enabled with new and legacy settings");
         SettingsWindow Edit(string language, Version version, Func<SettingsWindow, Task> action)
         {
             using var client = UpdateChecks.Client(version);
-            var preferences = new WidgetSettings { Language = language, IsDark = language is "ko" or "ja" };
+            var preferences = WidgetSettings.Load(file) with { Language = language, IsDark = language is "ko" or "ja" };
             Loc.Apply(language);
             Theme.Apply(preferences);
-            var dialog = new SettingsWindow(preferences, [], updater: new ReleaseUpdater(client, updates), startup: registration)
+            var dialog = new SettingsWindow(preferences, [], file, updater: new ReleaseUpdater(client, updates), startup: registration)
                 { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+            var reported = new List<Version>();
+            dialog.ReleaseChecked += reported.Add;
+            async Task CheckRelease()
+            {
+                for (int i = 0; i < 100 && !dialog.CheckUpdateButton.IsEnabled; i++) await Task.Delay(20);
+                dialog.UpdateLayout();
+                Check(reported.Count == 1 && reported[0] == version, "each successful check reports the release once");
+                reported.Clear();
+                Check(dialog.CheckUpdateButton.IsEnabled && dialog.CurrentVersion.Text == $"v{current}" &&
+                    dialog.InstallUpdateButton.IsVisible == (version > current),
+                    $"stable version check ({dialog.CurrentVersion.Text}, {dialog.UpdateStatus.Text}, {dialog.InstallUpdateButton.Visibility})");
+            }
             Exception? error = null;
             dialog.Loaded += async (_, _) =>
             {
@@ -545,57 +561,73 @@ internal static class Program
                 {
                     Check(dialog.StartWithWindows.IsChecked == startup && dialog.StartWithWindows.IsEnabled, "startup registration read");
                     dialog.OtherTab.IsChecked = true;
-                    for (int i = 0; i < 100 && !dialog.CheckUpdateButton.IsEnabled; i++) await Task.Delay(20);
-                    dialog.UpdateLayout();
-                    Check(dialog.CheckUpdateButton.IsEnabled && dialog.CurrentVersion.Text == $"v{current}" &&
-                        dialog.InstallUpdateButton.IsVisible == (version > current),
-                        $"stable version check on first visit ({dialog.CurrentVersion.Text}, {dialog.UpdateStatus.Text}, {dialog.InstallUpdateButton.Visibility}, {dialog.InstallUpdateButton.IsVisible})");
+                    await CheckRelease();
+                    Check(dialog.ShowUpdateIndicator.IsVisible && dialog.ShowUpdateIndicator.IsEnabled &&
+                        dialog.ShowUpdateIndicator.IsChecked == preferences.ShowUpdateIndicator, "indicator preference restored");
+                    if (!preferences.ShowUpdateIndicator && version > current)
+                    {
+                        Click(dialog.CheckUpdateButton);
+                        await CheckRelease();
+                    }
                     await action(dialog);
                 }
                 catch (Exception ex) { error = ex; }
                 finally { if (dialog.IsVisible) dialog.Close(); }
             };
-            dialog.ShowDialog();
+            bool accepted = dialog.ShowDialog() == true;
             if (error != null) throw error;
+            // Persist accepted drafts the same way as the owner, without starting a widget.
+            if (accepted) Check((dialog.ResetAllRequested ? new WidgetSettings() : preferences).Save(file), "save accepted options");
             return dialog;
         }
+        var labels = new HashSet<string>();
         foreach (string language in new[] { "ko", "en", "ja", "zh" })
         {
             Edit(language, newer, dialog =>
             {
                 Check(dialog.UpdateStatus.Text == Loc.F("UpdateAvailable", newer), "localized update recommendation");
+                var label = System.Windows.Automation.AutomationProperties.GetName(dialog.ShowUpdateIndicator);
+                Check(label == Loc.T("ShowUpdateIndicator") && labels.Add(label) &&
+                    dialog.ShowUpdateIndicator.Content is TextBlock text && text.Text == label, "translated update indicator label");
                 Snapshot(dialog, Path.Combine(directory, $"update-{language}.png"));
                 dialog.StartWithWindows.IsChecked = true;
+                dialog.ShowUpdateIndicator.IsChecked = false;
                 return Task.CompletedTask;
             });
         }
-        Check(!startup && writes == 0, "cancel leaves startup registration unchanged");
+        Check(!startup && writes == 0 && WidgetSettings.Load(file).ShowUpdateIndicator, "cancel keeps startup and indicator settings");
         Edit("ko", current, dialog =>
         {
             Check(dialog.UpdateStatus.Text == Loc.T("UpToDate"), "current version status");
             dialog.StartWithWindows.IsChecked = true;
+            dialog.ShowUpdateIndicator.IsChecked = false;
             Click(dialog.SaveButton);
             return Task.CompletedTask;
         });
-        Check(startup && writes == 1, "save changes startup registration");
-        Edit("ko", new Version(0, 0, 0), dialog =>
+        Check(startup && writes == 1 && !WidgetSettings.Load(file).ShowUpdateIndicator, "save startup and indicator preferences");
+        var saved = Edit("ko", newer, async dialog =>
+        {
+            Check(dialog.ShowUpdateIndicator.IsChecked == false && dialog.InstallUpdateButton.IsEnabled,
+                "manual update available with the widget indicator disabled");
+            Click(dialog.InstallUpdateButton);
+            for (int i = 0; i < 200 && dialog.IsVisible; i++) await Task.Delay(20);
+        });
+        Check(saved.DialogResult == true && File.Exists(saved.VerifiedInstaller) && writes == 1 &&
+            !WidgetSettings.Load(file).ShowUpdateIndicator, "verified update handoff keeps indicator off without redundant startup writes");
+        var reset = Edit("ko", new Version(0, 0, 0), dialog =>
         {
             Check(dialog.UpdateStatus.Text == Loc.F("AheadOfRelease", new Version(0, 0, 0)), "no downgrade");
             Click(dialog.ResetAllButton);
             Click(dialog.ConfirmResetButton);
             return Task.CompletedTask;
         });
-        Check(!startup && writes == 2, "reset disables startup registration");
-        var saved = Edit("ko", newer, async dialog =>
-        {
-            Click(dialog.InstallUpdateButton);
-            for (int i = 0; i < 200 && dialog.IsVisible; i++) await Task.Delay(20);
-        });
-        Check(saved.DialogResult == true && File.Exists(saved.VerifiedInstaller) && writes == 2,
-            "update hands verified installer to the owner without redundant startup writes");
+        Check(reset.ResetAllRequested && !startup && writes == 2 && WidgetSettings.Load(file).ShowUpdateIndicator,
+            "reset disables startup and restores the update indicator");
         File.Delete(saved.VerifiedInstaller!);
+        File.Delete(file);
         Directory.Delete(updates);
-        Console.WriteLine("Other options: four languages, startup save/cancel/reset and verified update handoff passed.");
+        Console.WriteLine("Other options, four languages, startup and indicator settings, release events and manual update passed.");
+        CheckUpdateIndicator(directory);
     }
 
     private static void CheckLanguagesAndReset(MainWindow window, string directory, string file)
