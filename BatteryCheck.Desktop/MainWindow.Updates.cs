@@ -13,7 +13,9 @@ public partial class MainWindow
     private CancellationTokenSource? updateRequest;
     private Version? availableUpdate;
 
-    private void SetUpdateNotifications(bool enabled)
+    internal TimeSpan? ScheduledUpdateInterval => updateTimer is { IsEnabled: true } ? updateTimer.Interval : null;
+
+    private void SetUpdateNotifications(bool enabled, bool intervalChanged = false)
     {
         if (!enabled || closed || updater == null)
         {
@@ -29,7 +31,20 @@ public partial class MainWindow
             updateTimer.Tick += PollForUpdate;
             PollForUpdate(null, EventArgs.Empty);
         }
+        else if (intervalChanged && updateTimer.IsEnabled)
+        {
+            ScheduleUpdateCheck();
+        }
         RenderUpdateIndicator();
+    }
+
+    private void ScheduleUpdateCheck(bool retry = false)
+    {
+        if (updateTimer == null) return;
+        int minutes = settings.UpdateIntervalMinutes;
+        updateTimer.Stop();
+        updateTimer.Interval = TimeSpan.FromMinutes(retry ? Math.Min(30, minutes) : minutes);
+        updateTimer.Start();
     }
 
     private async void PollForUpdate(object? sender, EventArgs e)
@@ -48,8 +63,7 @@ public partial class MainWindow
         {
             if (request.IsCancellationRequested || updateTimer == null) return;
             // Offline or rate limited. Retain the last confirmed result and retry quietly.
-            updateTimer.Interval = TimeSpan.FromMinutes(30);
-            updateTimer.Start();
+            ScheduleUpdateCheck(retry: true);
         }
         finally
         {
@@ -62,9 +76,7 @@ public partial class MainWindow
         if (updateTimer == null) return;
         // A check from the options dialog takes precedence over a pending background request.
         updateRequest?.Cancel();
-        updateTimer.Stop();
-        updateTimer.Interval = TimeSpan.FromHours(6);
-        updateTimer.Start();
+        ScheduleUpdateCheck();
         availableUpdate = version > ReleaseUpdater.CurrentVersion ? version : null;
         RenderUpdateIndicator();
     }

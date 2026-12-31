@@ -189,6 +189,7 @@ public partial class SettingsWindow : Window
 
     private void SaveOptions(string? installer = null)
     {
+        if (!TryReadUpdateInterval(out int intervalMinutes)) return;
         // Only import new files on Save. Reusing an image in multiple layers needs one copy.
         var imports = settings.Images.Where(a => a.Path.Length > 0 && !existingImages.Contains(a.Path))
             .GroupBy(a => a.Path, StringComparer.OrdinalIgnoreCase).ToList();
@@ -213,6 +214,7 @@ public partial class SettingsWindow : Window
         settings.Devices = rows.Select(row => row.Setting).ToList();
         settings.ShowManualRefresh = ShowManualRefresh.IsChecked == true;
         settings.ShowUpdateIndicator = ShowUpdateIndicator.IsChecked == true;
+        settings.UpdateIntervalMinutes = intervalMinutes;
         settings.Topmost = KeepOnTop.IsChecked == true;
         ResetPosition = ResetOnSave.IsChecked == true;
         VerifiedInstaller = installer;

@@ -162,6 +162,7 @@ public partial class MainWindow : Window
         dialog.ArtworkChanged += () => Wallpaper.Apply(copy);
         dialog.SetRefreshing(IsRefreshing);
         bool wasVrEnabled = settings.DetectVr;
+        int previousInterval = settings.UpdateIntervalMinutes;
         try
         {
             if (dialog.ShowDialog() == true)
@@ -193,7 +194,7 @@ public partial class MainWindow : Window
             options = null;
             Theme.Apply(settings);
             ApplyOptions();
-            SetUpdateNotifications(settings.ShowUpdateIndicator);
+            SetUpdateNotifications(settings.ShowUpdateIndicator, previousInterval != settings.UpdateIntervalMinutes);
             if (dialog.DialogResult != true) placement.Apply(settings);
         }
         if (wasVrEnabled != settings.DetectVr) RestartMonitoring();

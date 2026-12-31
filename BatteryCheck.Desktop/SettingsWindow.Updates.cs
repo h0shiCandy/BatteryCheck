@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace BatteryCheck.Desktop;
 
@@ -30,6 +32,7 @@ public partial class SettingsWindow
             StartupHint.Text = Loc.T("StartupUnavailable");
         }
 
+        InitializeUpdateInterval();
         CurrentVersion.Text = $"v{ReleaseUpdater.CurrentVersion}";
         CheckUpdateButton.IsEnabled = updater != null;
         OtherTab.Checked += FirstVisit;
@@ -44,6 +47,59 @@ public partial class SettingsWindow
             OtherTab.Checked -= FirstVisit;
             CheckForUpdate(sender, e);
         }
+    }
+
+    private void InitializeUpdateInterval()
+    {
+        int[] presets = [5, 15, 30, 60, 180, 360, 720, 1440];
+        foreach (int minutes in presets)
+        {
+            string label = minutes switch
+            {
+                < 60 => Loc.F("IntervalMinutes", minutes),
+                60 => Loc.T("IntervalOneHour"),
+                _ => Loc.F("IntervalHours", minutes / 60)
+            };
+            UpdateInterval.Items.Add(new ComboBoxItem { Tag = minutes, Content = label });
+        }
+        UpdateInterval.Items.Add(new ComboBoxItem { Tag = 0, Content = Loc.T("CustomInterval") });
+        IntervalRange.Text = Loc.F("IntervalRange", WidgetSettings.MinUpdateMinutes, WidgetSettings.MaxUpdateMinutes);
+        CustomIntervalMinutes.Text = settings.UpdateIntervalMinutes.ToString(CultureInfo.InvariantCulture);
+        UpdateInterval.SelectionChanged += (_, _) =>
+        {
+            CustomIntervalPanel.Visibility = UpdateInterval.SelectedValue is 0 ? Visibility.Visible : Visibility.Collapsed;
+            ClearIntervalError();
+        };
+        CustomIntervalMinutes.TextChanged += (_, _) => ClearIntervalError();
+        ShowUpdateIndicator.Unchecked += (_, _) => ClearIntervalError();
+        UpdateInterval.SelectedValue = presets.Contains(settings.UpdateIntervalMinutes) ? settings.UpdateIntervalMinutes : 0;
+
+        void ClearIntervalError()
+        {
+            if (SaveError.Text == IntervalError) SaveError.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private static string IntervalError => Loc.F("InvalidInterval", WidgetSettings.MinUpdateMinutes, WidgetSettings.MaxUpdateMinutes);
+
+    private bool TryReadUpdateInterval(out int minutes)
+    {
+        minutes = UpdateInterval.SelectedValue is int preset ? preset : 0;
+        if (minutes > 0) return true;
+        if (int.TryParse(CustomIntervalMinutes.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out minutes)
+            && minutes is >= WidgetSettings.MinUpdateMinutes and <= WidgetSettings.MaxUpdateMinutes) return true;
+        if (ShowUpdateIndicator.IsChecked != true)
+        {
+            minutes = settings.UpdateIntervalMinutes;
+            return true;
+        }
+        OtherTab.IsChecked = true;
+        SaveError.Text = IntervalError;
+        SaveError.Visibility = Visibility.Visible;
+        CustomIntervalMinutes.BringIntoView();
+        CustomIntervalMinutes.Focus();
+        CustomIntervalMinutes.SelectAll();
+        return false;
     }
 
     private bool ApplyStartup(bool enabled)
@@ -107,6 +163,7 @@ public partial class SettingsWindow
     private async void InstallUpdate(object sender, RoutedEventArgs e)
     {
         if (updater == null || available is not { } release || download != null) return;
+        if (!TryReadUpdateInterval(out _)) return;
         using var request = download = new CancellationTokenSource();
         SettingsBody.IsEnabled = false;
         DownloadPanel.Visibility = Visibility.Visible;

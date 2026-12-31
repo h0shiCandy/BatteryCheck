@@ -15,12 +15,14 @@ internal sealed record DeviceSetting
 internal sealed record WidgetSettings
 {
     internal const int MinScale = 80, MaxScale = 200;
+    internal const int MinUpdateMinutes = 5, MaxUpdateMinutes = 1440, DefaultUpdateMinutes = 60;
     private static readonly string Storage = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BatteryCheck", "settings.json");
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     public bool ShowManualRefresh { get; set; }
     public bool ShowUpdateIndicator { get; set; } = true;
+    public int UpdateIntervalMinutes { get; set; } = DefaultUpdateMinutes;
     public string Language { get; set; } = "ko";
     public bool Topmost { get; set; } = true;
     public bool DetectVr { get; set; } = true;
@@ -97,6 +99,8 @@ internal sealed record WidgetSettings
             var value = JsonSerializer.Deserialize<WidgetSettings>(File.ReadAllText(file ?? Storage));
             if (value == null) return new();
             value.Language = Loc.Normalize(value.Language);
+            if (value.UpdateIntervalMinutes is < MinUpdateMinutes or > MaxUpdateMinutes)
+                value.UpdateIntervalMinutes = DefaultUpdateMinutes;
             value.Devices = (value.Devices ?? []).Where(d => !string.IsNullOrWhiteSpace(d?.Id))
                 .DistinctBy(d => d.Id).ToList();
             foreach (var d in value.Devices)

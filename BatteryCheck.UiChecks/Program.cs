@@ -539,9 +539,17 @@ internal static partial class Program
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         string updates = Path.Combine(directory, "updates", Path.GetRandomFileName());
         string file = Path.Combine(Directory.CreateDirectory(updates).FullName, "settings.json");
+        foreach (int minutes in new[] { 4, 5, 1440, 1441 })
+        {
+            File.WriteAllText(file, $$"""{"Topmost":false,"UpdateIntervalMinutes":{{minutes}}}""");
+            var loaded = WidgetSettings.Load(file);
+            Check(!loaded.Topmost && loaded.UpdateIntervalMinutes == (minutes is 5 or 1440 ? minutes : 60),
+                "valid interval boundaries and fallback for out-of-range settings");
+        }
         File.WriteAllText(file, """{"Topmost":false}""");
-        Check(new WidgetSettings().ShowUpdateIndicator &&
-            WidgetSettings.Load(file) is { Topmost: false, ShowUpdateIndicator: true }, "indicator enabled with new and legacy settings");
+        Check(new WidgetSettings() is { ShowUpdateIndicator: true, UpdateIntervalMinutes: 60 } &&
+            WidgetSettings.Load(file) is { Topmost: false, ShowUpdateIndicator: true, UpdateIntervalMinutes: 60 },
+            "hourly update indicator with new and legacy settings");
         SettingsWindow Edit(string language, Version version, Func<SettingsWindow, Task> action)
         {
             using var client = UpdateChecks.Client(version);
@@ -590,6 +598,29 @@ internal static partial class Program
             if (accepted) Check((dialog.ResetAllRequested ? new WidgetSettings() : preferences).Save(file), "save accepted options");
             return dialog;
         }
+        async Task CheckPicker(SettingsWindow dialog, ComboBox choices, string name, string language)
+        {
+            var original = choices.SelectedValue;
+            Check(choices.IsVisible && choices.IsEnabled && !choices.IsDropDownOpen, $"{name} list starts closed");
+            var popup = (Popup)choices.Template.FindName("PART_Popup", choices);
+            var toggle = (ToggleButton)choices.Template.FindName("OpenList", choices);
+            popup.Opened += (_, _) =>
+            {
+                // A popup has a separate presentation source from its invisible test window.
+                if (PresentationSource.FromVisual(popup.Child)?.RootVisual is UIElement root) root.Opacity = 0;
+            };
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
+            Check(choices.IsDropDownOpen && popup.IsOpen && popup.Child.IsVisible, $"open {name} list");
+            var panel = (FrameworkElement)popup.Child;
+            Check(Math.Abs(panel.ActualWidth - choices.ActualWidth) < 1 &&
+                choices.Items.Cast<ComboBoxItem>().All(item => item.IsVisible && item.ActualHeight > 0),
+                $"{name} popup width and rendered rows");
+            SnapshotPopup(dialog, panel, Path.Combine(directory, $"{name}-list-{language}.png"));
+            choices.IsDropDownOpen = false;
+            Check(!choices.IsDropDownOpen && toggle.IsChecked == false && Equals(choices.SelectedValue, original),
+                $"close without changing {name}");
+        }
         var labels = new HashSet<string>();
         for (int i = 0; i < LanguageCodes.Length; i++)
         {
@@ -603,32 +634,21 @@ internal static partial class Program
                 Check(label == Loc.T("ShowUpdateIndicator") && labels.Add(label) &&
                     dialog.ShowUpdateIndicator.Content is TextBlock text && text.Text == label, "translated update indicator label");
                 Snapshot(dialog, Path.Combine(directory, $"update-{language}.png"));
-                var choices = dialog.LanguageChoices;
-                Check(choices.IsVisible && choices.IsEnabled && !choices.IsDropDownOpen, "language list starts closed");
-                var popup = (Popup)choices.Template.FindName("PART_Popup", choices);
-                var toggle = (ToggleButton)choices.Template.FindName("OpenList", choices);
-                popup.Opened += (_, _) =>
-                {
-                    // A popup has a separate presentation source from its invisible test window.
-                    if (PresentationSource.FromVisual(popup.Child)?.RootVisual is UIElement root) root.Opacity = 0;
-                };
-                toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
-                Check(choices.IsDropDownOpen && popup.IsOpen && popup.Child.IsVisible, "open language list");
-                var panel = (FrameworkElement)popup.Child;
-                Check(Math.Abs(panel.ActualWidth - choices.ActualWidth) < 1 &&
-                    choices.Items.Cast<ComboBoxItem>().All(item => item.IsVisible && item.ActualHeight > 0),
-                    "language popup width and four rendered rows");
-                SnapshotPopup(dialog, panel, Path.Combine(directory, $"language-list-{language}.png"));
-                choices.IsDropDownOpen = false;
-                Check(!choices.IsDropDownOpen && toggle.IsChecked == false && Equals(choices.SelectedValue, language),
-                    "close without changing language");
-                choices.SelectedValue = next;
+                await CheckPicker(dialog, dialog.LanguageChoices, "language", language);
+                await CheckPicker(dialog, dialog.UpdateInterval, "interval", language);
+                dialog.UpdateInterval.SelectedValue = 0;
+                dialog.CustomIntervalMinutes.Text = "17";
+                Snapshot(dialog, Path.Combine(directory, $"custom-interval-{language}.png"));
+                dialog.LanguageChoices.SelectedValue = next;
                 dialog.StartWithWindows.IsChecked = true;
+                dialog.UpdateInterval.SelectedValue = 15;
                 dialog.ShowUpdateIndicator.IsChecked = false;
+                Check(!dialog.UpdateInterval.IsEnabled, "indicator switch disables interval selection");
                 Click(Children<Button>(dialog).Single(b => b.IsCancel && b.IsVisible));
             });
-            Check(WidgetSettings.Load(file).Language == language && Loc.Language == language, "cancel language change");
+            var unchanged = WidgetSettings.Load(file);
+            Check(unchanged.Language == language && Loc.Language == language && unchanged.UpdateIntervalMinutes == 60,
+                "cancel language and interval changes");
             Edit(language, current, dialog =>
             {
                 dialog.LanguageChoices.SelectedValue = next;
@@ -641,12 +661,42 @@ internal static partial class Program
         Edit("ko", current, dialog =>
         {
             Check(dialog.UpdateStatus.Text == Loc.T("UpToDate"), "current version status");
-            dialog.StartWithWindows.IsChecked = true;
-            dialog.ShowUpdateIndicator.IsChecked = false;
+            var interval = dialog.UpdateInterval;
+            int[] values = [5, 15, 30, 60, 180, 360, 720, 1440, 0];
+            Check(interval.IsEnabled && Equals(interval.SelectedValue, 60) && interval.Items.Count == values.Length,
+                "default update interval and preset count");
+            for (int i = 0; i < values.Length; i++)
+            {
+                interval.SelectedIndex = i;
+                Check(Equals(interval.SelectedValue, values[i]), "ordered interval presets and custom choice");
+            }
+            dialog.UpdateLayout();
+            var custom = dialog.CustomIntervalMinutes;
+            Check(custom.IsVisible && custom.IsEnabled, "custom interval editor");
+            foreach (string invalid in new[] { "", "4", "1441", "9.5", "abc" })
+            {
+                custom.Text = invalid;
+                Click(dialog.SaveButton);
+                Check(dialog.IsVisible && dialog.SaveError.IsVisible && !string.IsNullOrWhiteSpace(dialog.SaveError.Text),
+                    "invalid minutes block saving");
+            }
+            custom.Text = "17";
             Click(dialog.SaveButton);
             return Task.CompletedTask;
         });
-        Check(startup && writes == 1 && !WidgetSettings.Load(file).ShowUpdateIndicator, "save startup and indicator preferences");
+        Check(WidgetSettings.Load(file).UpdateIntervalMinutes == 17, "save valid custom interval after correction");
+        Edit("ko", current, dialog =>
+        {
+            Check(Equals(dialog.UpdateInterval.SelectedValue, 0) && dialog.CustomIntervalMinutes.Text == "17",
+                "reopen with custom interval");
+            dialog.StartWithWindows.IsChecked = true;
+            dialog.ShowUpdateIndicator.IsChecked = false;
+            Check(!dialog.UpdateInterval.IsEnabled && !dialog.CustomIntervalMinutes.IsEnabled, "disable both interval controls");
+            Click(dialog.SaveButton);
+            return Task.CompletedTask;
+        });
+        Check(startup && writes == 1 && WidgetSettings.Load(file) is { ShowUpdateIndicator: false, UpdateIntervalMinutes: 17 },
+            "save startup and retain interval when indicator is off");
         var saved = Edit("ko", newer, async dialog =>
         {
             Check(dialog.ShowUpdateIndicator.IsChecked == false && dialog.InstallUpdateButton.IsEnabled,
@@ -663,8 +713,9 @@ internal static partial class Program
             Click(dialog.ConfirmResetButton);
             return Task.CompletedTask;
         });
-        Check(reset.ResetAllRequested && !startup && writes == 2 && WidgetSettings.Load(file).ShowUpdateIndicator,
-            "reset disables startup and restores the update indicator");
+        Check(reset.ResetAllRequested && !startup && writes == 2 &&
+            WidgetSettings.Load(file) is { ShowUpdateIndicator: true, UpdateIntervalMinutes: 60 },
+            "reset disables startup and restores the hourly update indicator");
         File.Delete(saved.VerifiedInstaller!);
         File.Delete(file);
         Directory.Delete(updates);
@@ -974,13 +1025,16 @@ internal static partial class Program
     {
         var body = (FrameworkElement)window.Content;
         var location = body.PointFromScreen(popup.PointToScreen(new Point()));
+        var bounds = Rect.Union(new Rect(body.RenderSize), new Rect(location, popup.RenderSize));
         var preview = new DrawingVisual();
         using (var drawing = preview.RenderOpen())
         {
+            drawing.PushTransform(new TranslateTransform(-bounds.X, -bounds.Y));
             drawing.DrawRectangle(new VisualBrush(body), null, new Rect(body.RenderSize));
             drawing.DrawRectangle(new VisualBrush(popup), null, new Rect(location, popup.RenderSize));
+            drawing.Pop();
         }
-        RenderPng(preview, body.RenderSize, 1, path);
+        RenderPng(preview, bounds.Size, 1, path);
     }
 
     private static void Snapshot(Window window, string path)

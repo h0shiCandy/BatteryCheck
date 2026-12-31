@@ -27,6 +27,7 @@ internal static partial class Program
                     await Task.Yield();
                     var icon = widget.UpdateIndicator;
                     Check(icon.IsVisible == (version > current), "only a newer release shows the header icon");
+                    Check(widget.ScheduledUpdateInterval == TimeSpan.FromHours(1), "hourly update check by default");
                     if (version <= current) return;
                     Check(AutomationProperties.GetName(icon) == Loc.F("OpenUpdate", newer), "accessible update action");
                     Check(widget.DownloadGlyph.HasAnimatedProperties == SystemParameters.ClientAreaAnimation,
@@ -39,7 +40,7 @@ internal static partial class Program
                     Snapshot(widget, Path.Combine(directory, "update-indicator.png"));
 
                     static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    void Edit(Button button, bool enabled)
+                    void Edit(Button button, bool enabled, int? interval = null)
                     {
                         _ = widget.Dispatcher.InvokeAsync(() =>
                         {
@@ -49,6 +50,7 @@ internal static partial class Program
                                 if (button == icon) Check(dialog.OtherTab.IsChecked == true, "icon opens Other options");
                                 else dialog.OtherTab.IsChecked = true;
                                 dialog.ShowUpdateIndicator.IsChecked = enabled;
+                                if (interval.HasValue) dialog.UpdateInterval.SelectedValue = interval.Value;
                                 Click(dialog.SaveButton);
                             }
                             catch (Exception ex) { error = ex; dialog.Close(); }
@@ -56,11 +58,15 @@ internal static partial class Program
                         Click(button);
                         if (error != null) throw error;
                     }
+                    Edit(icon, true, 15);
+                    Check(widget.ScheduledUpdateInterval == TimeSpan.FromMinutes(15), "saving reschedules without restart");
                     Edit(icon, false);
+                    Check(widget.ScheduledUpdateInterval == null, "disable stops update checks");
                     Check(!icon.IsVisible && !widget.DownloadGlyph.HasAnimatedProperties, "disable hides and stops pulse");
                     Edit(widget.Options, true);
                     await Task.Yield();
                     Check(icon.IsVisible, "enable rechecks the release");
+                    Check(widget.ScheduledUpdateInterval == TimeSpan.FromMinutes(15), "re-enable retains update frequency");
                 }
                 catch (Exception ex) { error = ex; }
                 finally { widget.Close(); }

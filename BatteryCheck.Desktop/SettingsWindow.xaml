@@ -193,7 +193,7 @@
             <Setter Property="Margin" Value="0,0,9,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style x:Key="LanguageOption" TargetType="ComboBoxItem">
+        <Style x:Key="PickerItem" TargetType="ComboBoxItem">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Height" Value="40"/>
@@ -225,11 +225,11 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="LanguagePicker" TargetType="ComboBox">
+        <Style x:Key="OptionPicker" TargetType="ComboBox">
             <Setter Property="Height" Value="42"/>
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-            <Setter Property="ItemContainerStyle" Value="{StaticResource LanguageOption}"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource PickerItem}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBox">
@@ -534,7 +534,7 @@
                         <TextBlock Text="{DynamicResource L.AppLanguage}" FontSize="17" FontWeight="SemiBold"/>
                     </DockPanel>
                     <TextBlock Text="{DynamicResource L.LanguageHint}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,12"/>
-                    <ComboBox x:Name="LanguageChoices" SelectedValuePath="Tag" Style="{StaticResource LanguagePicker}"
+                    <ComboBox x:Name="LanguageChoices" SelectedValuePath="Tag" Style="{StaticResource OptionPicker}"
                               AutomationProperties.Name="{DynamicResource L.AppLanguage}" Width="288" HorizontalAlignment="Left">
                         <ComboBoxItem Tag="ko" Content="한국어" Language="ko-KR"/>
                         <ComboBoxItem Tag="zh" Content="简体中文" Language="zh-CN"/>
@@ -620,6 +620,32 @@
                         </CheckBox.Template>
                         <TextBlock Text="{DynamicResource L.ShowUpdateIndicator}" TextWrapping="Wrap"/>
                     </CheckBox>
+                    <StackPanel Orientation="Horizontal" Margin="27,8,0,0"
+                                IsEnabled="{Binding IsChecked, ElementName=ShowUpdateIndicator}">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Opacity" Value="0.55"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="{DynamicResource L.UpdateInterval}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <ComboBox x:Name="UpdateInterval" SelectedValuePath="Tag" Style="{StaticResource OptionPicker}"
+                                  AutomationProperties.Name="{DynamicResource L.UpdateInterval}"
+                                  Width="164" Height="36" FontSize="14" MaxDropDownHeight="360"/>
+                        <StackPanel x:Name="CustomIntervalPanel" Orientation="Horizontal" Visibility="Collapsed">
+                            <Border CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}"
+                                    Background="{DynamicResource CardBrush}" Margin="10,0,8,0" Width="70">
+                                <TextBox x:Name="CustomIntervalMinutes" Background="Transparent" BorderThickness="0"
+                                         TextAlignment="Center" VerticalContentAlignment="Center"
+                                         AutomationProperties.LabeledBy="{Binding ElementName=IntervalRange}"
+                                         Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource AccentBrush}"/>
+                            </Border>
+                            <TextBlock x:Name="IntervalRange" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
                     <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,22,0,18"/>
                     <DockPanel>
                         <Button x:Name="ResetAllButton" DockPanel.Dock="Right" Style="{StaticResource ResetAction}"

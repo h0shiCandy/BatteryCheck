@@ -9,6 +9,13 @@ internal static partial class Loc
         t.Add("StartupUnavailable", new("시작 앱 등록을 확인할 수 없습니다. 실행 경로와 Windows 설정을 확인해 주세요.", "Startup registration is unavailable. Check the app path and Windows settings.", "自動起動の登録を確認できません。実行パスと Windows の設定を確認してください。", "无法检查启动项。请检查应用路径和 Windows 设置。"));
         t.Add("StartupFailed", new("시작 앱을 변경하지 못했습니다. Windows 설정과 권한을 확인해 주세요.", "Could not change startup registration. Check your Windows settings and permissions.", "自動起動を変更できません。Windows の設定と権限を確認してください。", "无法更改启动项。请检查 Windows 设置和权限。"));
         t.Add("Updates", new("앱 업데이트", "App updates", "アプリの更新", "应用更新"));
+        t.Add("UpdateInterval", new("자동 확인 주기", "Check every", "自動確認の間隔", "自动检查间隔"));
+        t.Add("IntervalMinutes", new("{0}분", "{0} minutes", "{0} 分", "{0} 分钟"));
+        t.Add("IntervalOneHour", new("1시간", "1 hour", "1 時間", "1 小时"));
+        t.Add("IntervalHours", new("{0}시간", "{0} hours", "{0} 時間", "{0} 小时"));
+        t.Add("CustomInterval", new("직접 입력", "Custom", "直接入力", "自定义"));
+        t.Add("IntervalRange", new("분 ({0}~{1})", "minutes ({0}–{1})", "分（{0}～{1}）", "分钟（{0}–{1}）"));
+        t.Add("InvalidInterval", new("확인 주기는 {0}~{1}분 사이의 정수로 입력해 주세요.", "Enter a whole number from {0} to {1} minutes.", "確認間隔は {0}～{1} 分の整数で入力してください。", "请输入 {0} 到 {1} 之间的整数分钟数。"));
         t.Add("ShowUpdateIndicator", new("새 버전이 있으면 위젯에 다운로드 아이콘 표시", "Show a download icon on the widget when an update is available", "新しいバージョンがあるときにウィジェットにダウンロードアイコンを表示", "有新版本时在小组件上显示下载图标"));
         t.Add("OpenUpdate", new("새 버전 v{0} 업데이트 보기", "View update to v{0}", "新しいバージョン v{0} の更新情報を表示", "查看新版本 v{0} 的更新信息"));
         t.Add("CheckUpdate", new("업데이트 확인", "Check for updates", "更新を確認", "检查更新"));
