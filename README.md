@@ -21,15 +21,18 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 
 1. Windows 10 버전 2004 이상 또는 Windows 11에서 릴리스의 `BatteryCheck-버전-win-x64.msi` 파일을 다운로드합니다. x64용 .NET 10 데스크톱 런타임이 포함되어 있습니다.
 2. 이미 실행 중인 위젯은 종료하고 MSI를 엽니다. 설치는 현재 Windows 사용자에게만 적용됩니다.
-3. 시작 메뉴에서 **Battery Check**를 실행합니다. 기존 설정이 있으면 그대로 불러옵니다.
+3. v1.1.0부터는 설치 위치를 정한 뒤 **바로가기 및 설치 파일**에서 바탕화면과 시작 메뉴를 각각 선택합니다. 처음에는 시작 메뉴만 선택됩니다. 아래 목록에서 설치할 파일 수와 전체 용량, 각 파일의 크기와 설치 폴더 기준 경로를 확인한 뒤 설치를 진행합니다.
+4. 설치가 끝나면 선택한 바로가기 또는 설치 폴더의 `BatteryCheck.exe`를 실행합니다. 기본 경로는 `%LOCALAPPDATA%\Programs\BatteryCheck`입니다. 업그레이드 시 기존 설치 위치와 바로가기 선택을 불러오며, 저장된 위젯 설정을 유지합니다.
 
 설치 파일은 코드 서명되지 않았습니다. 릴리스의 `.sha256` 파일에서 확인할 수 있는 값과 PowerShell의 `Get-FileHash .\BatteryCheck-버전-win-x64.msi -Algorithm SHA256` 결과를 비교할 수 있습니다.
 
-제거하려면 Windows **설정 → 앱**에서 **Battery Check**를 찾아 제거합니다. 사용자 설정과 복사한 이미지는 `%LOCALAPPDATA%\BatteryCheck`에 남습니다.
+### 제거
+
+위젯을 종료하고 설치 폴더에서 **Battery Check 제거**를 실행합니다. 설치 시 시작 메뉴를 선택했다면 시작 메뉴에도 제거 바로가기가 있습니다. Windows **설정 → 앱**에서도 제거할 수 있습니다. 설치 파일과 앱이 만든 바로가기, 이 설치 경로의 자동 시작 등록이 제거됩니다. 사용자 설정과 복사한 이미지, 업데이트용으로 내려받은 MSI는 `%LOCALAPPDATA%\BatteryCheck`에 남습니다.
 
 ## 사용 방법
 
-1. 시작 메뉴에서 **Battery Check**를 실행합니다. 직접 빌드한 경우에는 `publish\BatteryCheck.exe`를 실행합니다.
+1. 설치한 **Battery Check**를 실행합니다. 직접 빌드한 경우에는 `publish\BatteryCheck.exe`를 실행합니다.
 2. 처음에는 기본 모니터 오른쪽 위에 표시됩니다. 위쪽 제목을 드래그하면 이동한 위치가 저장됩니다.
 3. 오른쪽 위 톱니바퀴를 누르면 **옵션**이 열립니다. 첫 메뉴인 **위젯 설정**에서 기기별 표시 여부와 별칭을 지정하고 화살표로 순서를 바꿉니다. 별칭을 비우면 기기 이름이 복원됩니다. 저장 버튼을 눌러 적용합니다.
 4. 실행하면 상시 모니터링이 시작됩니다. 옵션 창이 열려 있어도 장치의 연결 상태와 잔량이 갱신됩니다. 위젯 하단에 확인 시간이나 주기를 표시하지 않습니다.
@@ -90,7 +93,10 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 ## 기타 옵션
 
 - **앱 언어**에서 한국어, 중국어 간체(简体中文), 일본어(日本語), 영어(English) 중 하나를 선택하고 저장합니다. 재시작 없이 적용되며 장치에 지정한 별칭은 유지됩니다.
-- **모든 옵션 초기화**는 테마와 관계없이 빨간색으로 표시됩니다. 확인창에서 **초기화**를 누르면 저장하지 않은 변경 내용과 이전 설정을 지우고 즉시 기본 설정으로 돌아갑니다. 장치의 표시 여부, 별칭과 순서, 화면과 위치, 크기, 테마와 이미지 설정, 감지 옵션이 초기화되고 언어는 한국어로 돌아갑니다. 원본과 앱에 복사한 이미지 파일, Windows 페어링은 유지됩니다.
+- **Windows 시작 앱에 추가**는 기본적으로 꺼져 있습니다. 켜고 **저장**하면 현재 계정으로 Windows에 로그인할 때 위젯이 자동으로 실행됩니다. 끄고 저장하면 등록이 해제됩니다. **취소**하면 등록 상태가 바뀌지 않습니다. Windows에서 실행을 차단했다면 **설정 → 앱 → 시작 프로그램**도 확인하세요.
+- **앱 업데이트**에는 실행 중인 버전이 표시됩니다. 옵션 창에서 **기타 옵션**을 처음 열면 [GitHub의 최신 정식 릴리스](https://github.com/h0shiCandy/BatteryCheck/releases/latest)를 확인합니다. **업데이트 확인**으로 다시 조회할 수 있습니다.
+- 새 버전이 있을 때 **저장 후 업데이트**를 누르면 Windows x64 MSI와 체크섬을 내려받습니다. 다운로드 중에는 취소할 수 있습니다. 크기와 SHA-256 검증에 성공하면 편집 중인 옵션을 저장하고 설치 마법사를 엽니다. 설치 파일이 열리면 위젯이 종료됩니다. 마법사에서 설치를 마친 뒤 앱을 다시 실행하세요. v1.0.0에서는 이 기능이 없으므로 처음 한 번은 새 MSI를 직접 실행해야 합니다.
+- **모든 옵션 초기화**는 테마와 관계없이 빨간색으로 표시됩니다. 확인창에서 **초기화**를 누르면 저장하지 않은 변경 내용과 이전 설정을 지우고 즉시 기본 설정으로 돌아갑니다. Windows 자동 시작이 꺼지고 장치의 표시 여부, 별칭과 순서, 화면과 위치, 크기, 테마와 이미지 설정, 감지 옵션이 초기화됩니다. 언어는 한국어로 돌아갑니다. 원본과 앱에 복사한 이미지 파일, Windows 페어링은 유지됩니다.
 
 ## 지원 장치와 제한
 
@@ -108,7 +114,9 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 
 표시 여부는 위젯에서 보이는 항목을 제어합니다. 숨긴 장치의 상태도 모니터링하여 설정 창에 반영합니다. 지난번에 검색된 장치의 설정은 재연결을 위해 유지합니다. 장치별 설정과 위치는 `%LOCALAPPDATA%\BatteryCheck\settings.json`에 저장합니다. VR 일련번호와 Bluetooth 식별자는 해시값을 사용합니다. 일련번호가 없는 장치는 연결 순서나 USB 포트가 바뀌면 별도 항목으로 인식될 수 있습니다.
 
-Windows의 장치 검색 및 나래 페이셜 로컬 상태 조회 외에 별도 서버로 정보를 전송하지 않습니다. 연결된 BLE 장치가 지원하면 표준 배터리 알림을 구독하고 종료 시 구독을 정리합니다. 페어링과 시작 프로그램은 변경하지 않습니다.
+Windows 장치 검색과 나래 페이셜 로컬 상태 조회를 사용합니다. 연결된 BLE 장치가 지원하면 표준 배터리 알림을 구독하고 종료 시 구독을 정리합니다. 페어링은 변경하지 않습니다. 자동 시작을 켜면 [현재 사용자의 Run 키](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys)에 실행 파일 경로를 등록합니다.
+
+업데이트 확인 시 [GitHub 릴리스 API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)에 앱 이름과 버전을 포함한 요청을 보냅니다. 설치를 선택하면 GitHub에서 릴리스 파일을 받아 `%LOCALAPPDATA%\BatteryCheck\Updates`에 검증한 MSI를 저장합니다. 장치 정보, 별칭, 사용자 설정은 GitHub로 전송하지 않습니다.
 
 ## 개발 및 검증
 
@@ -119,10 +127,16 @@ Windows에서 .NET 10 SDK를 사용합니다. 처음 빌드할 때 Microsoft Win
 Windows x64에서 PowerShell 7과 .NET 10 SDK를 설치한 뒤 프로젝트 루트에서 실행합니다. WiX 도구는 NuGet을 통해 복원됩니다.
 
 ```powershell
-pwsh -File .\installer\Build-Installer.ps1 -Version 1.0.0
+pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.0 -RuntimeVersion 10.0.16
 ```
 
-`dist`에 설치 파일과 SHA-256 체크섬이 생성됩니다. 새 빌드를 배포할 때는 버전을 올리고 `-RuntimeVersion`으로 포함할 .NET 10 패치 버전을 지정합니다. 배포 파일은 GitHub Releases에 첨부하며 소스 트리에 포함하지 않습니다.
+`dist`에 설치 파일과 SHA-256 체크섬이 생성됩니다. 새 빌드를 배포할 때는 버전을 올리고 `-RuntimeVersion`으로 포함할 .NET 10 패치 버전을 지정합니다. 앱의 업데이트 기능이 인식하도록 GitHub 정식 릴리스의 태그는 `vX.Y.Z`로 지정하고 `BatteryCheck-X.Y.Z-win-x64.msi`와 같은 이름 뒤에 `.sha256`이 붙은 파일을 함께 첨부합니다. 배포 파일은 소스 트리에 포함하지 않습니다.
+
+설치 마법사의 이미지 두 장은 앱 아이콘 원본을 바탕으로 만듭니다. 원본을 바꿨다면 Windows PowerShell에서 `.\installer\Build-Branding.ps1`을 실행합니다. 빌드 후 아래 명령의 `<Payload 경로>`에 빌드가 출력한 폴더를 넣으면 실제 설치 없이 파일 목록, 이미지, 제거 바로가기 및 옵션 조건을 검사합니다.
+
+```powershell
+pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.0-win-x64.msi -Payload "<Payload 경로>"
+```
 
 ### 개발 빌드 및 테스트
 
@@ -134,6 +148,7 @@ dotnet publish BatteryCheck.Desktop -c Release --self-contained false -o publish
 dotnet run --project BatteryCheck.Probe -c Release -- --self-test
 dotnet run --project BatteryCheck.Probe -c Release -- --hid-battery
 dotnet run --project BatteryCheck.UiChecks -c Release
+dotnet run --project BatteryCheck.UiChecks -c Release -- --other-options
 dotnet run --project BatteryCheck.UiChecks -c Release -- --readme-preview
 dotnet run --project BatteryCheck.UiChecks -c Release -- --live
 dotnet run --project BatteryCheck.UiChecks -c Release -- --live --gamepad
@@ -142,6 +157,8 @@ dotnet run --project BatteryCheck.Probe -c Release -- --openvr
 ```
 
 `--live`는 별도 테스트 설정으로 위젯, 옵션의 다섯 메뉴와 팔레트를 숨김 상태에서 렌더링합니다. 화면 고정과 해제, 배율, 예시 장치 수, 이미지 편집과 반전, 네 가지 언어, 초기화 확인과 취소, 테마 전환, VR 감지 중지, Bluetooth 정보 조회, 상시 모니터링과 종료, 양쪽 새로고침 버튼을 확인합니다. 장치 연결 버튼은 누르지 않습니다. 테스트 파일과 미리보기는 `obj/ui-checks`에만 저장합니다. 콘솔의 `--openvr`은 연결 동작을 추가로 검증합니다. `--interfaces`는 HID 인터페이스를 출력합니다. `--watchman`은 SteamVR이 꺼져 있을 때 수신기별로 최대 5초간 데이터 유무만 확인합니다.
+
+`--other-options`는 모의 시작 앱 등록과 릴리스 응답을 사용해 네 언어의 기타 옵션, 저장·취소·초기화와 검증된 설치 파일의 전달을 검사합니다. 실제 시작 프로그램을 바꾸거나 MSI를 실행하지 않습니다.
 
 `--readme-preview`는 실제 장치를 조회하지 않고 예시 데이터로 `docs/widget.png`를 생성합니다.
 

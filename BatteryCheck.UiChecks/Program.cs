@@ -16,6 +16,8 @@ internal static class Program
 
     private static void RunOffline(string directory, string file, Reading first, Reading second)
     {
+        StartupChecks.Run();
+        UpdateChecks.Run();
         var settings = new WidgetSettings { Left = 32, Top = 43, Topmost = false };
         var preference = new DeviceSetting { Visible = true };
         Check(new MainWindow.DisplayRow(preference, first with { IsCharging = true }, true).Charging == Visibility.Visible &&
@@ -108,6 +110,11 @@ internal static class Program
         Check(!gamepad || args.Contains("--live"), "gamepad tests require --live");
         var directory = Path.GetFullPath(Path.Combine("obj", "ui-checks"));
         Directory.CreateDirectory(directory);
+        if (args.Contains("--other-options"))
+        {
+            CheckOtherOptions(directory);
+            return;
+        }
         var file = Path.Combine(directory, "test.json");
         var first = new Reading("Tracker", "SteamVR", 30, "연결됨") { Id = "tracker:one" };
         var second = first with { Id = "tracker:two", Percent = 0 };
@@ -509,6 +516,86 @@ internal static class Program
         await Task.Delay(13500);
         Check(!active.IsCompleted && active == window.Monitoring && window.CompletedRefreshes == 4,
             "background monitoring does not restart the full scan on a timer");
+    }
+
+    // Use an isolated dialog, a mock release and an in-memory startup switch.
+    // No desktop monitor, registry access or installer process is needed.
+    private static void CheckOtherOptions(string directory)
+    {
+        _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var current = ReleaseUpdater.CurrentVersion;
+        var newer = new Version(current.Major, current.Minor + 1, 0);
+        bool startup = false;
+        int writes = 0;
+        var registration = new StartupRegistration(() => startup, enabled => { startup = enabled; writes++; });
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        string updates = Path.Combine(directory, "updates", Path.GetRandomFileName());
+        SettingsWindow Edit(string language, Version version, Func<SettingsWindow, Task> action)
+        {
+            using var client = UpdateChecks.Client(version);
+            var preferences = new WidgetSettings { Language = language, IsDark = language is "ko" or "ja" };
+            Loc.Apply(language);
+            Theme.Apply(preferences);
+            var dialog = new SettingsWindow(preferences, [], updater: new ReleaseUpdater(client, updates), startup: registration)
+                { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+            Exception? error = null;
+            dialog.Loaded += async (_, _) =>
+            {
+                try
+                {
+                    Check(dialog.StartWithWindows.IsChecked == startup && dialog.StartWithWindows.IsEnabled, "startup registration read");
+                    dialog.OtherTab.IsChecked = true;
+                    for (int i = 0; i < 100 && !dialog.CheckUpdateButton.IsEnabled; i++) await Task.Delay(20);
+                    dialog.UpdateLayout();
+                    Check(dialog.CheckUpdateButton.IsEnabled && dialog.CurrentVersion.Text == $"v{current}" &&
+                        dialog.InstallUpdateButton.IsVisible == (version > current),
+                        $"stable version check on first visit ({dialog.CurrentVersion.Text}, {dialog.UpdateStatus.Text}, {dialog.InstallUpdateButton.Visibility}, {dialog.InstallUpdateButton.IsVisible})");
+                    await action(dialog);
+                }
+                catch (Exception ex) { error = ex; }
+                finally { if (dialog.IsVisible) dialog.Close(); }
+            };
+            dialog.ShowDialog();
+            if (error != null) throw error;
+            return dialog;
+        }
+        foreach (string language in new[] { "ko", "en", "ja", "zh" })
+        {
+            Edit(language, newer, dialog =>
+            {
+                Check(dialog.UpdateStatus.Text == Loc.F("UpdateAvailable", newer), "localized update recommendation");
+                Snapshot(dialog, Path.Combine(directory, $"update-{language}.png"));
+                dialog.StartWithWindows.IsChecked = true;
+                return Task.CompletedTask;
+            });
+        }
+        Check(!startup && writes == 0, "cancel leaves startup registration unchanged");
+        Edit("ko", current, dialog =>
+        {
+            Check(dialog.UpdateStatus.Text == Loc.T("UpToDate"), "current version status");
+            dialog.StartWithWindows.IsChecked = true;
+            Click(dialog.SaveButton);
+            return Task.CompletedTask;
+        });
+        Check(startup && writes == 1, "save changes startup registration");
+        Edit("ko", new Version(0, 0, 0), dialog =>
+        {
+            Check(dialog.UpdateStatus.Text == Loc.F("AheadOfRelease", new Version(0, 0, 0)), "no downgrade");
+            Click(dialog.ResetAllButton);
+            Click(dialog.ConfirmResetButton);
+            return Task.CompletedTask;
+        });
+        Check(!startup && writes == 2, "reset disables startup registration");
+        var saved = Edit("ko", newer, async dialog =>
+        {
+            Click(dialog.InstallUpdateButton);
+            for (int i = 0; i < 200 && dialog.IsVisible; i++) await Task.Delay(20);
+        });
+        Check(saved.DialogResult == true && File.Exists(saved.VerifiedInstaller) && writes == 2,
+            "update hands verified installer to the owner without redundant startup writes");
+        File.Delete(saved.VerifiedInstaller!);
+        Directory.Delete(updates);
+        Console.WriteLine("Other options: four languages, startup save/cancel/reset and verified update handoff passed.");
     }
 
     private static void CheckLanguagesAndReset(MainWindow window, string directory, string file)

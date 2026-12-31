@@ -22,19 +22,25 @@ public partial class SettingsWindow : Window
     internal event Action? ArtworkChanged;
 
     internal SettingsWindow(WidgetSettings settings, IReadOnlyList<Reading> devices,
-        string? settingsFile = null, DisplayInfo? currentScreen = null)
+        string? settingsFile = null, DisplayInfo? currentScreen = null,
+        ReleaseUpdater? updater = null, StartupRegistration? startup = null)
     {
         this.settings = settings;
         this.settingsFile = settingsFile;
         existingImages = settings.Images.Select(a => a.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
         InitializeComponent();
+        this.updater = updater;
+        this.startup = startup ?? StartupRegistration.CurrentUser;
+        InitializeOtherOptions();
         foreach (RadioButton button in LanguageChoices.Children)
             button.IsChecked = (string)button.Tag == settings.Language;
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != Key.Escape || !ResetConfirmation.IsVisible) return;
+            if (e.Key != Key.Escape) return;
+            if (DownloadPanel.IsVisible) download?.Cancel();
+            else if (ResetConfirmation.IsVisible) DismissReset();
+            else return;
             e.Handled = true;
-            DismissReset();
         };
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 24);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);
@@ -170,11 +176,18 @@ public partial class SettingsWindow : Window
     private void ConfirmReset(object sender, RoutedEventArgs e)
     {
         if (!ResetConfirmation.IsVisible) return;
+        if (!ApplyStartup(false))
+        {
+            DismissReset();
+            return;
+        }
         ResetAllRequested = true;
         DialogResult = true;
     }
 
-    private void Save(object sender, RoutedEventArgs e)
+    private void Save(object sender, RoutedEventArgs e) => SaveOptions();
+
+    private void SaveOptions(string? installer = null)
     {
         // Only import new files on Save. Reusing an image in multiple layers needs one copy.
         var imports = settings.Images.Where(a => a.Path.Length > 0 && !existingImages.Contains(a.Path))
@@ -191,6 +204,7 @@ public partial class SettingsWindow : Window
             foreach (var layer in group) layer.Path = image.Path;
             existingImages.Add(image.Path);
         }
+        if (!ApplyStartup(StartWithWindows.IsChecked == true)) return;
         settings.Language = (string)LanguageChoices.Children.OfType<RadioButton>().Single(b => b.IsChecked == true).Tag;
         settings.DetectVr = DetectVr.IsChecked == true;
         settings.ShowUnknownDevices = ShowUnknownDevices.IsChecked == true;
@@ -200,6 +214,7 @@ public partial class SettingsWindow : Window
         settings.ShowManualRefresh = ShowManualRefresh.IsChecked == true;
         settings.Topmost = KeepOnTop.IsChecked == true;
         ResetPosition = ResetOnSave.IsChecked == true;
+        VerifiedInstaller = installer;
         DialogResult = true;
     }
 

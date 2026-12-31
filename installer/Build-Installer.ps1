@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d{1,3}\.\d{1,3}\.\d{1,5}$')]
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.1.0',
     [ValidatePattern('^10\.0\.\d+$')]
     [string]$RuntimeVersion = '10.0.16'
 )
@@ -13,6 +13,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $work = Join-Path $root ('obj\installer\' + [guid]::NewGuid().ToString('N'))
 $payload = Join-Path $work 'app'
 $manifest = Join-Path $work 'Payload.wxs'
+$fileList = Join-Path $work 'Payload.rtf'
 $release = Join-Path $root 'dist'
 $name = "BatteryCheck-$Version-win-x64.msi"
 $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget\packages' }
@@ -21,6 +22,13 @@ $packages = [IO.Path]::GetFullPath($packages)
 function Invoke-ReleaseDotnet {
     & dotnet @args
     if ($LASTEXITCODE -ne 0) { throw "dotnet $($args[0]) failed ($LASTEXITCODE)." }
+}
+
+# Windows Installer's ScrollableText control reads RTF. Keep it ASCII, including
+# non-Latin file names, so the build machine's code page never changes the list.
+function ConvertTo-RtfText([string]$Text) {
+    $Text = $Text -replace '([\\{}])', '\$1'
+    $Text -replace '[^\x20-\x7e]', { '\u' + [BitConverter]::ToInt16([BitConverter]::GetBytes([char]$_.Value)) + '?' }
 }
 
 # A per-user MSI needs HKCU key paths and removal entries for its directories.
@@ -40,8 +48,12 @@ function Write-InstallDirectory([string]$Directory, [int]$Depth) {
     $xml.Add("<RegistryValue Root='HKCU' Key='Software\BatteryCheck\Components' Name='$id' Type='string' Value='[ProductVersion]' KeyPath='yes' />")
     $xml.Add("<RemoveFolder Id='Clean_$id' On='uninstall' />")
     foreach ($file in Get-ChildItem -LiteralPath $Directory -File -Force | Sort-Object Name) {
-        $path = [Security.SecurityElement]::Escape([IO.Path]::GetRelativePath($payload, $file.FullName))
+        $relativeFile = [IO.Path]::GetRelativePath($payload, $file.FullName)
+        $path = [Security.SecurityElement]::Escape($relativeFile)
         $xml.Add(('<File Source="$(var.Payload)\{0}" />' -f $path))
+        $size = $file.Length.ToString('N0', [Globalization.CultureInfo]::InvariantCulture)
+        $rows.Add('\tab ' + $size + '\tab ' + (ConvertTo-RtfText $relativeFile) + '\par')
+        $script:totalBytes += $file.Length
     }
     $xml.Add('</Component>')
     foreach ($child in Get-ChildItem -LiteralPath $Directory -Directory | Sort-Object Name) {
@@ -76,15 +88,26 @@ try {
 
     $xml = [Collections.Generic.List[string]]::new()
     $components = [Collections.Generic.List[string]]::new()
+    $rows = [Collections.Generic.List[string]]::new()
+    $totalBytes = 0L
     $xml.Add('<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"><Fragment><DirectoryRef Id="INSTALLFOLDER">')
     Write-InstallDirectory $payload 0
     $xml.Add('</DirectoryRef><ComponentGroup Id="PayloadFiles">')
     $xml.AddRange($components)
     $xml.Add('</ComponentGroup></Fragment></Wix>')
     [IO.File]::WriteAllLines($manifest, $xml)
+    $rtf = @(
+        '{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}'
+        '\pard\f0\fs17\li1400\fi-1400\tqr\tx1200\tx1400'
+        $rows
+        '}'
+    )
+    [IO.File]::WriteAllLines($fileList, $rtf, [Text.Encoding]::ASCII)
+    $totalMiB = ($totalBytes / 1MB).ToString('F1', [Globalization.CultureInfo]::InvariantCulture)
 
     $buildArgs = @('build','installer/BatteryCheck.wixproj','-c','Release','-m:1',
         "-p:ReleaseVersion=$Version","-p:Payload=$payload","-p:PayloadManifest=$manifest",
+        "-p:PayloadList=$fileList","-p:PayloadCount=$($rows.Count)","-p:PayloadMiB=$totalMiB",
         "-p:OutputPath=$(Join-Path $work 'msi')")
     Invoke-ReleaseDotnet @buildArgs
     $msi = Join-Path $release $name

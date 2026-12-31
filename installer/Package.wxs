@@ -18,36 +18,128 @@
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/h0shiCandy/BatteryCheck" />
     <!-- The HKCU key paths do not identify the folder chosen in InstallDirDlg.
          Recover that choice for repair, upgrade and removal as well. -->
-    <Property Id="INSTALLFOLDER" Secure="yes">
+    <Property Id="PREVIOUSFOLDER" Secure="yes">
       <RegistrySearch Id="FindInstallFolder" Root="HKCU" Key="Software\BatteryCheck"
                       Name="InstallFolder" Type="raw" />
     </Property>
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSFOLDER]" Before="CostInitialize" Sequence="first"
+                 Condition="PREVIOUSFOLDER AND NOT INSTALLFOLDER" />
+
+    <!-- Apply defaults only once, so an unchecked box stays unchecked when MSI
+         switches from the UI to the execution sequence. v1.0.0 had only a menu link. -->
+    <Property Id="PREVIOUSSHORTCUTS" Secure="yes">
+      <RegistrySearch Id="FindShortcuts" Root="HKCU" Key="Software\BatteryCheck"
+                      Name="Shortcuts" Type="raw" />
+    </Property>
+    <Property Id="MENUSHORTCUT" Secure="yes" />
+    <Property Id="DESKTOPSHORTCUT" Secure="yes" />
+    <SetProperty Id="MENUSHORTCUT" Value="1" Before="CostInitialize" Sequence="first"
+                 Condition="NOT MENUSHORTCUT AND (NOT PREVIOUSSHORTCUTS OR PREVIOUSSHORTCUTS &gt;&lt; &quot;menu=1&quot;)" />
+    <SetProperty Id="DESKTOPSHORTCUT" Value="1" Before="CostInitialize" Sequence="first"
+                 Condition="NOT DESKTOPSHORTCUT AND PREVIOUSSHORTCUTS &gt;&lt; &quot;desktop=1&quot;" />
+
+    <!-- Only manage the exact quoted Run command owned by the existing install.
+         A private default key keeps a fresh install, a disabled setting, or a
+         different application's value out of Run. MSI handles rollback. -->
+    <Property Id="STARTUPCOMMAND" Secure="yes" Hidden="yes">
+      <RegistrySearch Id="FindStartupCommand" Root="HKCU" Type="raw"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="BatteryCheck" />
+    </Property>
+    <Property Id="RegistrationKey" Value="BatteryCheck\Startup" />
+    <SetProperty Id="PreviousCommand" Value="&quot;[PREVIOUSFOLDER]BatteryCheck.exe&quot;"
+                 After="AppSearch" Sequence="execute" Condition="PREVIOUSFOLDER AND STARTUPCOMMAND" />
+    <SetProperty Id="RegistrationKey" Value="Microsoft\Windows\CurrentVersion\Run" Sequence="execute"
+                 After="SetPreviousCommand" Condition="PreviousCommand AND STARTUPCOMMAND ~= PreviousCommand" />
+
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="Programs" Name="Programs">
-        <Directory Id="INSTALLFOLDER" Name="BatteryCheck" />
+        <Directory Id="INSTALLFOLDER" Name="BatteryCheck">
+          <Component Id="InstallRegistration" Guid="3F943B90-44B9-4578-A38E-7ECA69629666">
+            <Shortcut Id="UninstallShortcut" Name="Battery Check 제거" Target="[System64Folder]msiexec.exe"
+                      Arguments="/x [ProductCode]" Icon="AppIcon.ico" />
+            <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="InstalledVersion"
+                           Type="string" Value="[ProductVersion]" KeyPath="yes" />
+            <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="InstallFolder"
+                           Type="string" Value="[INSTALLFOLDER]" />
+            <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="Shortcuts"
+                           Type="string" Value="menu=[MENUSHORTCUT] desktop=[DESKTOPSHORTCUT]" />
+            <RegistryKey Root="HKCU" Key="Software\BatteryCheck\Startup" ForceDeleteOnUninstall="yes" />
+            <RegistryValue Root="HKCU" Key="Software\[RegistrationKey]" Name="BatteryCheck"
+                           Type="string" Value="&quot;[INSTALLFOLDER]BatteryCheck.exe&quot;" />
+            <RemoveFolder Id="CleanProgramsIfEmpty" Directory="Programs" On="uninstall" />
+          </Component>
+        </Directory>
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
-      <Component Id="MenuShortcut" Guid="6D98C024-C7E6-4B40-B102-2252100F41B1">
+      <Component Id="MenuShortcut" Guid="28AE26C4-3740-4BB6-9418-750F951821AB" Condition="MENUSHORTCUT = &quot;1&quot;">
         <Shortcut Id="BatteryCheckShortcut" Name="Battery Check" Target="[INSTALLFOLDER]BatteryCheck.exe"
                   WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
-        <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="InstalledVersion"
-                       Type="string" Value="[ProductVersion]" KeyPath="yes" />
-        <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="InstallFolder"
-                       Type="string" Value="[INSTALLFOLDER]" />
-        <RemoveFolder Id="CleanProgramsIfEmpty" Directory="Programs" On="uninstall" />
+        <Shortcut Id="MenuUninstallShortcut" Name="Battery Check 제거" Target="[System64Folder]msiexec.exe"
+                  Arguments="/x [ProductCode]" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="MenuShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="604549E9-2C01-442C-A178-3BD7E4D6923C" Condition="DESKTOPSHORTCUT = &quot;1&quot;">
+        <Shortcut Id="DesktopAppShortcut" Name="Battery Check" Target="[INSTALLFOLDER]BatteryCheck.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\BatteryCheck" Name="DesktopShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
     <Feature Id="App" Title="Battery Check" Level="1">
+      <ComponentRef Id="InstallRegistration" />
       <ComponentRef Id="MenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
       <ComponentGroupRef Id="PayloadFiles" />
     </Feature>
+    <WixVariable Id="WixUIDialogBmp" Value="BrandingDialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="BrandingBanner.bmp" />
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UIRef Id="WixUI_ErrorProgressText" />
     <UI>
       <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg"
                Order="99" Condition="NOT Installed AND NOT PATCH" />
       <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg"
                Order="99" Condition="1" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="SetupOptionsDlg"
+               Order="99" Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID = &quot;1&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="SetupOptionsDlg"
+               Order="99" Condition="NOT Installed AND NOT PATCH" />
+
+      <Dialog Id="SetupOptionsDlg" Width="370" Height="270" Title="[ProductName] 설치">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="yes"
+                 Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="280" Height="15" Transparent="yes"
+                 Text="{\WixUI_Font_Title}바로가기 및 설치 파일" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes"
+                 Text="바로가기를 만들 위치를 선택하고 설치할 파일을 확인하세요." />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Desktop" Type="CheckBox" X="20" Y="51" Width="135" Height="15"
+                 Property="DESKTOPSHORTCUT" CheckBoxValue="1" Text="바탕화면(&amp;D)" />
+        <Control Id="Menu" Type="CheckBox" X="165" Y="51" Width="185" Height="15"
+                 Property="MENUSHORTCUT" CheckBoxValue="1" Text="시작 메뉴 (실행 및 제거)(&amp;M)" />
+        <Control Id="UninstallNote" Type="Text" X="20" Y="70" Width="330" Height="15"
+                 Text="설치 폴더에는 ‘Battery Check 제거’ 바로가기가 항상 생성됩니다." />
+        <Control Id="FilesHeader" Type="Text" X="20" Y="92" Width="335" Height="15"
+                 Text="{\WixUI_Font_Title}설치 파일 $(var.PayloadCount)개  ($(var.PayloadMiB) MiB)   ·   크기(바이트) 및 상대 경로" />
+        <Control Id="Files" Type="ScrollableText" X="20" Y="109" Width="330" Height="115" Sunken="yes">
+          <Text SourceFile="$(var.PayloadList)" />
+        </Control>
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="뒤로(&amp;B)">
+          <Publish Event="NewDialog" Value="InstallDirDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="다음(&amp;N)">
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="취소">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
     </UI>
   </Package>
 </Wix>

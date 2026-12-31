@@ -98,8 +98,9 @@ internal static partial class Loc
         t.Add("ResetTitle", new("모든 옵션 초기화", "Reset all settings", "すべての設定をリセット", "重置所有设置"));
         t.Add("ResetHint", new("장치 표시와 별칭, 위젯 위치와 크기, 언어, 테마 및 이미지 설정을 처음 상태로 되돌립니다.", "Restore defaults for device visibility, names, position, size, language, theme and images.", "デバイスの表示と別名、位置、サイズ、言語、テーマ、画像の設定を初期状態に戻します。", "将设备显示、别名、位置、大小、语言、主题和图片设置恢复为默认值。"));
         t.Add("ResetConfirm", new("모든 옵션을 초기화할까요?", "Reset all settings?", "すべての設定をリセットしますか？", "确定要重置所有设置吗？"));
-        t.Add("ResetDetails", new("저장한 설정과 편집 중인 내용이 사라지고 앱 언어는 한국어로 돌아갑니다. 초기화하면 바로 적용되며 되돌릴 수 없습니다.", "All saved settings and unsaved edits will be lost. The app language will return to Korean. This takes effect immediately and cannot be undone.", "保存済みの設定と編集中の変更は失われ、アプリの言語は韓国語に戻ります。リセットはすぐに反映され、元に戻せません。", "已保存的设置和未保存的更改都将丢失，应用语言将恢复为韩语。此操作立即生效，无法撤销。"));
+        t.Add("ResetDetails", new("저장한 설정과 편집 중인 내용이 사라집니다. Windows 자동 시작이 꺼지고 앱 언어는 한국어로 돌아갑니다. 초기화는 즉시 적용되며 되돌릴 수 없습니다.", "Saved settings and pending changes will be lost. Windows startup will be turned off and the language will return to Korean. This takes effect immediately and cannot be undone.", "保存した設定と編集中の変更が失われます。自動起動がオフになり、言語は韓国語に戻ります。すぐに反映され、元に戻せません。", "已保存的设置和未保存的更改都将丢失。自动启动将关闭，语言将恢复为韩语。此操作立即生效，无法撤销。"));
         t.Add("ResetPreserve", new("이미지 파일과 Windows의 장치 페어링은 유지됩니다.", "Image files and Windows device pairings are kept.", "画像ファイルと Windows のペアリング情報は保持されます。", "图片文件和 Windows 设备配对信息将保留。"));
+        AddUpdates(t);
         AddAppearance(t);
         AddPanels(t);
         AddDevices(t);

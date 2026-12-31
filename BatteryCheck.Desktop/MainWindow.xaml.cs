@@ -21,17 +21,19 @@ public partial class MainWindow : Window
     internal int CompletedRefreshes { get; private set; }
     internal Task Monitoring => running;
     private readonly string? settingsFile;
+    private readonly ReleaseUpdater? updater;
     private WidgetSettings settings;
     private IReadOnlyList<Reading> readings = [];
     internal IReadOnlyList<Reading> Readings => readings;
     private bool closed;
     private bool stopping;
 
-    public MainWindow() : this(null) { }
+    public MainWindow() : this(null, new ReleaseUpdater()) { }
 
-    internal MainWindow(string? settingsFile)
+    internal MainWindow(string? settingsFile, ReleaseUpdater? updater = null)
     {
         this.settingsFile = settingsFile;
+        this.updater = updater;
         settings = WidgetSettings.Load(settingsFile);
         Loc.Apply(settings.Language);
         Theme.Apply(settings);
@@ -148,7 +150,7 @@ public partial class MainWindow : Window
         if (options != null || closed) return;
         placement.Capture(settings);
         var copy = settings.Copy();
-        var dialog = new SettingsWindow(copy, readings, settingsFile, placement.Current())
+        var dialog = new SettingsWindow(copy, readings, settingsFile, placement.Current(), updater)
             { Owner = this, Topmost = Topmost, Opacity = Opacity, ShowActivated = ShowActivated };
         options = dialog;
         dialog.RefreshRequested += RestartMonitoring;
@@ -173,7 +175,11 @@ public partial class MainWindow : Window
                 if (!settings.DetectVr)
                     readings = readings.Where(d => !d.Traits.HasFlag(DeviceTraits.Vr)).ToArray();
                 RenderRows();
-                Persist();
+                if (Persist() && dialog.VerifiedInstaller is { } installer && OpenInstaller(installer))
+                {
+                    Close();
+                    return;
+                }
             }
         }
         finally
@@ -187,10 +193,30 @@ public partial class MainWindow : Window
         if (wasVrEnabled != settings.DetectVr) RestartMonitoring();
     }
 
-    private void Persist()
+    private bool OpenInstaller(string installer)
     {
-        if (!settings.Save(settingsFile))
-            ShowNotice(Loc.T("SaveFailed"));
+        try
+        {
+            // Open the verified .msi using the normal Windows shell and security prompts.
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(installer)
+            {
+                UseShellExecute = true, Verb = "open", ErrorDialog = false
+            });
+            return true;
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException or System.IO.IOException)
+        {
+            MessageBox.Show(this, Loc.F("LaunchFailed", installer), Loc.T("Updates"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+    }
+
+    private bool Persist()
+    {
+        if (settings.Save(settingsFile)) return true;
+        ShowNotice(Loc.T("SaveFailed"));
+        return false;
     }
 
     private void ApplyOptions()
