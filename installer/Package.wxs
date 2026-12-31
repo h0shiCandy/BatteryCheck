@@ -101,6 +101,12 @@
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UIRef Id="WixUI_ErrorProgressText" />
     <UI>
+      <!-- Observe only action start/data messages. MSI still runs the full wizard. -->
+      <EmbeddedUI Id="ProgressLog" SourceFile="$(var.ProgressLog)"
+                  IgnoreCommonData="yes" IgnoreError="yes" IgnoreFatalExit="yes" IgnoreFilesInUse="yes"
+                  IgnoreInfo="yes" IgnoreInitialize="yes" IgnoreInstallEnd="yes" IgnoreInstallStart="yes"
+                  IgnoreOutOfDiskSpace="yes" IgnoreProgress="yes" IgnoreResolveSource="yes" IgnoreRMFilesInUse="yes"
+                  IgnoreShowDialog="yes" IgnoreTerminate="yes" IgnoreUser="yes" IgnoreWarning="yes" />
       <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg"
                Order="99" Condition="NOT Installed AND NOT PATCH" />
       <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg"
@@ -114,21 +120,17 @@
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="yes"
                  Text="WixUI_Bmp_Banner" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="280" Height="15" Transparent="yes"
-                 Text="{\WixUI_Font_Title}바로가기 및 설치 파일" />
+                 Text="{\WixUI_Font_Title}바로가기 설정" />
         <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes"
-                 Text="바로가기를 만들 위치를 선택하고 설치할 파일을 확인하세요." />
+                 Text="바로가기를 만들 위치를 선택하세요." />
         <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
-        <Control Id="Desktop" Type="CheckBox" X="20" Y="51" Width="135" Height="15"
-                 Property="DESKTOPSHORTCUT" CheckBoxValue="1" Text="바탕화면(&amp;D)" />
-        <Control Id="Menu" Type="CheckBox" X="165" Y="51" Width="185" Height="15"
-                 Property="MENUSHORTCUT" CheckBoxValue="1" Text="시작 메뉴 (실행 및 제거)(&amp;M)" />
-        <Control Id="UninstallNote" Type="Text" X="20" Y="70" Width="330" Height="15"
-                 Text="설치 폴더에는 ‘Battery Check 제거’ 바로가기가 항상 생성됩니다." />
-        <Control Id="FilesHeader" Type="Text" X="20" Y="92" Width="335" Height="15"
-                 Text="{\WixUI_Font_Title}설치 파일 $(var.PayloadCount)개  ($(var.PayloadMiB) MiB)   ·   크기(바이트) 및 상대 경로" />
-        <Control Id="Files" Type="ScrollableText" X="20" Y="109" Width="330" Height="115" Sunken="yes">
-          <Text SourceFile="$(var.PayloadList)" />
-        </Control>
+        <Control Id="Desktop" Type="CheckBox" X="24" Y="73" Width="322" Height="17"
+                 Property="DESKTOPSHORTCUT" CheckBoxValue="1" Text="바탕화면에 실행 바로가기 만들기(&amp;D)" />
+        <Control Id="Menu" Type="CheckBox" X="24" Y="101" Width="322" Height="17"
+                 Property="MENUSHORTCUT" CheckBoxValue="1" Text="시작 메뉴에 실행 및 제거 바로가기 만들기(&amp;M)" />
+        <Control Id="OptionsLine" Type="Line" X="24" Y="143" Width="322" Height="0" />
+        <Control Id="UninstallNote" Type="Text" X="24" Y="160" Width="322" Height="32"
+                 Text="어느 쪽도 선택하지 않으면 설치 폴더에서 앱을 실행할 수 있습니다. 설치 폴더에는 ‘Battery Check 제거’ 바로가기가 항상 생성됩니다." />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="뒤로(&amp;B)">
           <Publish Event="NewDialog" Value="InstallDirDlg" />
@@ -136,6 +138,51 @@
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="다음(&amp;N)">
           <Publish Event="NewDialog" Value="VerifyReadyDlg" />
         </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="취소">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <!-- Keep the rest of the standard wizard, including its cancel and rollback flow. -->
+      <InstallUISequence>
+        <Show Dialog="override ProgressDlg" Before="ExecuteAction" Condition="0" />
+        <Show Dialog="BatteryProgressDlg" Before="ExecuteAction" />
+      </InstallUISequence>
+      <Dialog Id="BatteryProgressDlg" Width="370" Height="270" Title="[ProductName] 설치" Modeless="yes">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44"
+                 TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="14" Width="282" Height="17" Transparent="yes" Hidden="yes"
+                 Text="{\WixUI_Font_Title}[ProductName] 설치 중"
+                 ShowCondition="NOT WIX_UPGRADE_DETECTED AND NOT PATCH AND WixUI_InstallMode &lt;&gt; &quot;Remove&quot; AND WixUI_InstallMode &lt;&gt; &quot;Repair&quot;" />
+        <Control Id="UpdateTitle" Type="Text" X="15" Y="14" Width="282" Height="17" Transparent="yes" Hidden="yes"
+                 Text="{\WixUI_Font_Title}[ProductName] 업데이트 중" ShowCondition="WIX_UPGRADE_DETECTED OR PATCH" />
+        <Control Id="RepairTitle" Type="Text" X="15" Y="14" Width="282" Height="17" Transparent="yes" Hidden="yes"
+                 Text="{\WixUI_Font_Title}[ProductName] 복구 중" ShowCondition="WixUI_InstallMode = &quot;Repair&quot;" />
+        <Control Id="RemoveTitle" Type="Text" X="15" Y="14" Width="282" Height="17" Transparent="yes" Hidden="yes"
+                 Text="{\WixUI_Font_Title}[ProductName] 제거 중" ShowCondition="WixUI_InstallMode = &quot;Remove&quot;" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="ActionText" Type="Text" X="20" Y="56" Width="330" Height="17" NoPrefix="yes"
+                 Text="작업을 준비하고 있습니다.">
+          <Subscribe Event="ActionText" Attribute="Text" />
+        </Control>
+        <Control Id="ProgressBar" Type="ProgressBar" X="20" Y="75" Width="330" Height="12" ProgressBlocks="yes">
+          <Subscribe Event="SetProgress" Attribute="Progress" />
+        </Control>
+        <Control Id="Expand" Type="PushButton" X="20" Y="97" Width="86" Height="19"
+                 Text="자세히 보기(&amp;D)" ShowCondition="NOT ShowDetails" EnableCondition="NOT ShowDetails"
+                 HideCondition="ShowDetails" DisableCondition="ShowDetails">
+          <Publish Property="ShowDetails" Value="1" />
+        </Control>
+        <Control Id="Collapse" Type="PushButton" X="20" Y="97" Width="86" Height="19"
+                 Text="간단히 보기(&amp;D)" Hidden="yes" Disabled="yes" ShowCondition="ShowDetails" EnableCondition="ShowDetails"
+                 HideCondition="NOT ShowDetails" DisableCondition="NOT ShowDetails">
+          <Publish Property="ShowDetails" Value="{}" />
+        </Control>
+        <Control Id="History" Type="ScrollableText" X="20" Y="124" Width="330" Height="100"
+                 Text="{\rtf1\ansi\deff0{\fonttbl{\f0\fnil\fcharset129 Malgun Gothic;}}\f0\fs18\b0 Battery Check}"
+                 Sunken="yes" Hidden="yes"
+                 ShowCondition="ShowDetails" HideCondition="NOT ShowDetails" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="취소">
           <Publish Event="SpawnDialog" Value="CancelDlg" />
         </Control>

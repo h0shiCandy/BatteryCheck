@@ -312,7 +312,18 @@
                     </RadioButton>
                     <RadioButton x:Name="OtherTab" Style="{StaticResource PageTab}" Width="130" AutomationProperties.Name="{DynamicResource L.OtherTab}">
                         <StackPanel Orientation="Horizontal">
-                            <Path Style="{StaticResource TabIcon}" Data="M 1,4 H 4 M 9,4 H 17 M 1,13 H 10 M 15,13 H 17 M 9,4 A 2.5,2.5 0 1 1 8.99,4 M 15,13 A 2.5,2.5 0 1 1 14.99,13"/>
+                            <Path Style="{StaticResource TabIcon}">
+                                <Path.Data>
+                                    <GeometryGroup>
+                                        <LineGeometry StartPoint="1,4" EndPoint="3.5,4"/>
+                                        <EllipseGeometry Center="6,4" RadiusX="2.5" RadiusY="2.5"/>
+                                        <LineGeometry StartPoint="8.5,4" EndPoint="17,4"/>
+                                        <LineGeometry StartPoint="1,13" EndPoint="9.5,13"/>
+                                        <EllipseGeometry Center="12,13" RadiusX="2.5" RadiusY="2.5"/>
+                                        <LineGeometry StartPoint="14.5,13" EndPoint="17,13"/>
+                                    </GeometryGroup>
+                                </Path.Data>
+                            </Path>
                             <TextBlock Text="{DynamicResource L.OtherTab}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </RadioButton>

@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Assets\BatteryCheck.ico</ApplicationIcon>
     <AssemblyName>BatteryCheck</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <RootNamespace>BatteryCheck.Desktop</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

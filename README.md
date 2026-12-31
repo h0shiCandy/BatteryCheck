@@ -21,8 +21,9 @@ Bluetooth 장치, 무선 수신기, 게임패드와 VR 주변기기의 배터리
 
 1. Windows 10 버전 2004 이상 또는 Windows 11에서 릴리스의 `BatteryCheck-버전-win-x64.msi` 파일을 다운로드합니다. x64용 .NET 10 데스크톱 런타임이 포함되어 있습니다.
 2. 이미 실행 중인 위젯은 종료하고 MSI를 엽니다. 설치는 현재 Windows 사용자에게만 적용됩니다.
-3. v1.1.0부터는 설치 위치를 정한 뒤 **바로가기 및 설치 파일**에서 바탕화면과 시작 메뉴를 각각 선택합니다. 처음에는 시작 메뉴만 선택됩니다. 아래 목록에서 설치할 파일 수와 전체 용량, 각 파일의 크기와 설치 폴더 기준 경로를 확인한 뒤 설치를 진행합니다.
-4. 설치가 끝나면 선택한 바로가기 또는 설치 폴더의 `BatteryCheck.exe`를 실행합니다. 기본 경로는 `%LOCALAPPDATA%\Programs\BatteryCheck`입니다. 업그레이드 시 기존 설치 위치와 바로가기 선택을 불러오며, 저장된 위젯 설정을 유지합니다.
+3. 설치 위치를 정한 뒤 **바로가기 설정**에서 바탕화면과 시작 메뉴를 각각 선택합니다. 처음에는 시작 메뉴만 선택됩니다.
+4. 설치 중 진행률 막대 아래에서 **자세히 보기**를 누르면 작업 단계와 파일명, 바로가기 이름이 한 줄씩 쌓입니다. 위로 스크롤해 앞선 작업을 확인할 수 있습니다. **간단히 보기**로 접었다가 다시 펼치면 접어 둔 동안의 내역도 표시됩니다.
+5. 설치가 끝나면 선택한 바로가기 또는 설치 폴더의 `BatteryCheck.exe`를 실행합니다. 기본 경로는 `%LOCALAPPDATA%\Programs\BatteryCheck`입니다. 업그레이드 시 기존 설치 위치와 바로가기 선택을 불러오며, 저장된 위젯 설정을 유지합니다.
 
 설치 파일은 코드 서명되지 않았습니다. 릴리스의 `.sha256` 파일에서 확인할 수 있는 값과 PowerShell의 `Get-FileHash .\BatteryCheck-버전-win-x64.msi -Algorithm SHA256` 결과를 비교할 수 있습니다.
 
@@ -124,18 +125,18 @@ Windows에서 .NET 10 SDK를 사용합니다. 처음 빌드할 때 Microsoft Win
 
 ### MSI 빌드
 
-Windows x64에서 PowerShell 7과 .NET 10 SDK를 설치한 뒤 프로젝트 루트에서 실행합니다. WiX 도구는 NuGet을 통해 복원됩니다.
+Windows x64에서 PowerShell 7과 .NET 10 SDK를 설치한 뒤 프로젝트 루트에서 실행합니다. 설치 내역을 표시하는 DLL을 빌드하려면 Visual Studio 또는 Build Tools의 **C++를 사용한 데스크톱 개발** 구성 요소(MSVC x64, Windows SDK)도 필요합니다. WiX 도구는 NuGet을 통해 복원됩니다.
 
 ```powershell
-pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.0 -RuntimeVersion 10.0.16
+pwsh -File .\installer\Build-Installer.ps1 -Version 1.1.1 -RuntimeVersion 10.0.16
 ```
 
 `dist`에 설치 파일과 SHA-256 체크섬이 생성됩니다. 새 빌드를 배포할 때는 버전을 올리고 `-RuntimeVersion`으로 포함할 .NET 10 패치 버전을 지정합니다. 앱의 업데이트 기능이 인식하도록 GitHub 정식 릴리스의 태그는 `vX.Y.Z`로 지정하고 `BatteryCheck-X.Y.Z-win-x64.msi`와 같은 이름 뒤에 `.sha256`이 붙은 파일을 함께 첨부합니다. 배포 파일은 소스 트리에 포함하지 않습니다.
 
-설치 마법사의 이미지 두 장은 앱 아이콘 원본을 바탕으로 만듭니다. 원본을 바꿨다면 Windows PowerShell에서 `.\installer\Build-Branding.ps1`을 실행합니다. 빌드 후 아래 명령의 `<Payload 경로>`에 빌드가 출력한 폴더를 넣으면 실제 설치 없이 파일 목록, 이미지, 제거 바로가기 및 옵션 조건을 검사합니다.
+설치 마법사의 이미지 두 장은 앱 아이콘 원본을 바탕으로 만듭니다. 원본을 바꿨다면 Windows PowerShell에서 `.\installer\Build-Branding.ps1`을 실행합니다. 빌드 후 아래 명령의 `<Payload 경로>`에 빌드가 출력한 폴더를 넣으면 실제 설치 없이 패키지 버전과 파일, 이미지, 진행률·작업 항목 표시, 제거 바로가기 및 옵션 조건을 검사합니다.
 
 ```powershell
-pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.0-win-x64.msi -Payload "<Payload 경로>"
+pwsh -File .\installer\Test-Installer.ps1 -Msi .\dist\BatteryCheck-1.1.1-win-x64.msi -Payload "<Payload 경로>"
 ```
 
 ### 개발 빌드 및 테스트

@@ -3,7 +3,7 @@
     <InstallerPlatform>x64</InstallerPlatform>
     <Cultures>ko-KR</Cultures>
     <OutputName>BatteryCheck-$(ReleaseVersion)-win-x64</OutputName>
-    <DefineConstants>ReleaseVersion=$(ReleaseVersion);Payload=$(Payload);PayloadList=$(PayloadList);PayloadCount=$(PayloadCount);PayloadMiB=$(PayloadMiB)</DefineConstants>
+    <DefineConstants>ReleaseVersion=$(ReleaseVersion);Payload=$(Payload);ProgressLog=$(ProgressLog)</DefineConstants>
     <!-- Per-user only. INSTALLFOLDER can change, but the UI never switches
          ALLUSERS or installs profile files or shortcuts for other users. -->
     <SuppressIces>ICE90;ICE91</SuppressIces>

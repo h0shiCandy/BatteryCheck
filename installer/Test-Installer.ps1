@@ -30,20 +30,58 @@ foreach ($name in 'Banner','Dialog') {
     }
 }
 
-Add-Type -AssemblyName System.Windows.Forms
-$text = [Windows.Forms.RichTextBox]::new()
-try {
-    $control = Read-InstallerRows "SELECT Text FROM Control WHERE Dialog_='SetupOptionsDlg' AND Control='Files'"
-    $text.Rtf = $control.StringData(1)
-    $actual = @($text.Lines | Where-Object Length -GT 0 | ForEach-Object { $_.Trim() })
-}
-finally { $text.Dispose() }
-$expected = @(Get-ChildItem -LiteralPath $Payload -File -Recurse -Force | ForEach-Object {
-    $_.Length.ToString('N0', [Globalization.CultureInfo]::InvariantCulture) + [char]9 + [IO.Path]::GetRelativePath($Payload, $_.FullName)
+$actual = @(Read-InstallerRows 'SELECT FileName, FileSize FROM File' | ForEach-Object {
+    $_.StringData(1).Split('|')[-1] + [char]9 + $_.IntegerData(2)
 })
-if ($expected.Count -ne @(Read-InstallerRows 'SELECT File FROM File').Count -or
-    (Compare-Object $expected $actual -CaseSensitive)) { throw 'The file list differs from the published files.' }
-Write-Host "Both bitmaps and $($expected.Count) displayed file paths and sizes passed."
+$expected = @(Get-ChildItem -LiteralPath $Payload -File -Recurse -Force | ForEach-Object {
+    $_.Name + [char]9 + $_.Length
+})
+if (Compare-Object $expected $actual -CaseSensitive) { throw 'The MSI file table differs from the published files.' }
+$version = (Read-InstallerRows "SELECT Value FROM Property WHERE Property='ProductVersion'").StringData(1)
+$appVersion = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $Payload 'BatteryCheck.dll')).Version.ToString(3)
+if ($version -cne $appVersion) { throw "MSI $version and application $appVersion differ." }
+Write-Host "Version $version, both bitmaps and $($expected.Count) published files passed."
+
+# Details must be driven by Windows Installer events while ExecuteAction is running.
+if (Read-InstallerRows "SELECT Control FROM Control WHERE Dialog_='SetupOptionsDlg' AND Type='ScrollableText'") {
+    throw 'Found a static file list on the shortcut page.'
+}
+$progress = Read-InstallerRows "SELECT Attributes FROM Dialog WHERE Dialog='BatteryProgressDlg'"
+$show = Read-InstallerRows "SELECT Sequence, Condition FROM InstallUISequence WHERE Action='BatteryProgressDlg'"
+$execute = Read-InstallerRows "SELECT Sequence FROM InstallUISequence WHERE Action='ExecuteAction'"
+$stock = Read-InstallerRows "SELECT Condition FROM InstallUISequence WHERE Action='ProgressDlg'"
+if (($progress.IntegerData(1) -band 2) -or $show.StringData(2) -or
+    $show.IntegerData(1) -ne ($execute.IntegerData(1) - 1) -or $stock.StringData(1) -ne '0') {
+    throw 'Expected one modeless progress dialog immediately before ExecuteAction.'
+}
+$events = @{ ActionText='ActionText'; ProgressBar='SetProgress' }
+foreach ($id in $events.Keys) {
+    $binding = Read-InstallerRows "SELECT Event, Attribute FROM EventMapping WHERE Dialog_='BatteryProgressDlg' AND Control_='$id'"
+    $attribute = if ($id -eq 'ProgressBar') { 'Progress' } else { 'Text' }
+    if ($binding.StringData(1) -ne $events[$id] -or $binding.StringData(2) -ne $attribute) { throw "Missing progress binding for $id." }
+}
+$history = Read-InstallerRows "SELECT Attributes FROM Control WHERE Dialog_='BatteryProgressDlg' AND Control='History' AND Type='ScrollableText'"
+$embedded = Read-InstallerRows "SELECT Attributes, MessageFilter, Data FROM MsiEmbeddedUI WHERE MsiEmbeddedUI='ProgressLog'"
+if (!$history -or ($history.IntegerData(1) -band 1) -or !$embedded -or
+    $embedded.IntegerData(1) -ne 1 -or $embedded.IntegerData(2) -ne 0x300 -or !$embedded.DataSize(3)) {
+    throw 'Expected a collapsed history box and an embedded handler for ActionStart and ActionData.'
+}
+$module = Join-Path (Split-Path -Parent $Payload) 'ProgressLog.dll'
+$binary = [Text.Encoding]::Latin1.GetBytes($embedded.ReadStream(3, $embedded.DataSize(3), 1))
+if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($binary)) -ne (Get-FileHash -LiteralPath $module).Hash) {
+    throw 'The history handler differs from the DLL produced by this build.'
+}
+foreach ($action in 'Show','Hide') {
+    $rule = Read-InstallerRows "SELECT Condition FROM ControlCondition WHERE Dialog_='BatteryProgressDlg' AND Control_='History' AND Action='$action'"
+    $expectedCondition = if ($action -eq 'Show') { 'ShowDetails' } else { 'NOT ShowDetails' }
+    if ($rule.StringData(1) -cne $expectedCondition) { throw "Invalid history condition for $action." }
+}
+foreach ($id in 'Expand','Collapse') {
+    $toggle = Read-InstallerRows "SELECT Argument FROM ControlEvent WHERE Dialog_='BatteryProgressDlg' AND Control_='$id' AND Event='[ShowDetails]'"
+    $argument = if ($id -eq 'Expand') { '1' } else { '{}' }
+    if ($toggle.StringData(1) -ne $argument) { throw "Invalid details button $id." }
+}
+Write-Host 'Live MSI progress, embedded history handler and details buttons passed.'
 
 foreach ($dir in 'INSTALLFOLDER','ProgramMenuFolder') {
     $entry = Read-InstallerRows "SELECT Target, Arguments FROM Shortcut WHERE Directory_='$dir' AND Arguments='/x [ProductCode]'"
